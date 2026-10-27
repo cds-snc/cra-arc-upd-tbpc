@@ -216,12 +216,6 @@ export class PagesDetailsFacade {
   accessibilityLoaded$ = this.store.select(this.selectors.selectAccessibilityLoaded);
   accessibilityError$ = this.store.select(this.selectors.selectAccessibilityError);
 
-   pageHighlights$ = this.store.select(this.selectors.selectPageHighlights);
-  pageHighlightsLoading$ = this.store
-    .select(this.selectors.selectPageHighlightsLoading)
-    .pipe(debounceTime(500));
-  pageHighlightsError$ = this.store.select(this.selectors.selectPageHighlightsError);
-
   pageLang$ = this.store.select(this.selectors.selectPageLang);
 
   currentKpiFeedback$ = this.pagesDetailsData$.pipe(

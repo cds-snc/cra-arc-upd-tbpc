@@ -49,21 +49,6 @@ export function createPagesDetailsActions(prefix = 'PagesDetails') {
     clearAccessibilityCache: createAction(
       `[${prefix}] Clear Accessibility Cache`,
     ),
-
-    loadPageHighlightsInit: createAction(
-      `[${prefix}/API] Load Page Highlights Init`,
-      props<{ key: string; pageData: PageHighlightsData }>(),
-    ),
-
-    loadPageHighlightsSuccess: createAction(
-      `[${prefix}/API] Load Page Highlights Success`,
-      props<{ key: string; highlights: string[] }>(),
-    ),
-
-    loadPageHighlightsError: createAction(
-      `[${prefix}/API] Load Page Highlights Error`,
-      props<{ error: string }>(),
-    ),
   };
 }
 
@@ -84,7 +69,4 @@ export const {
   loadAccessibilitySuccess,
   loadAccessibilityError,
   clearAccessibilityCache,
-  loadPageHighlightsInit,
-  loadPageHighlightsSuccess,
-  loadPageHighlightsError,
 } = defaultPagesDetailsActions;

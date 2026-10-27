@@ -205,37 +205,6 @@ export function createPagesDetailsReducer(actions: PagesDetailsActionsBundle) {
         errorAccessibility: null,
       }),
     ),
-    on(
-      actions.loadPageHighlightsInit,
-      (state): PagesDetailsState => ({
-        ...state,
-        loadingPageHighlights: true,
-        loadedPageHighlights: false,
-        errorPageHighlights: null,
-      }),
-    ),
-    on(
-      actions.loadPageHighlightsSuccess,
-      (state, { key, highlights }): PagesDetailsState => ({
-        ...state,
-        pageHighlightsByKey: {
-          ...state.pageHighlightsByKey,
-          [key]: highlights,
-        },
-        loadingPageHighlights: false,
-        loadedPageHighlights: true,
-        errorPageHighlights: null,
-      }),
-    ),
-    on(
-      actions.loadPageHighlightsError,
-      (state, { error }): PagesDetailsState => ({
-        ...state,
-        loadingPageHighlights: false,
-        loadedPageHighlights: true,
-        errorPageHighlights: error,
-      }),
-    ),
   );
 
   return function (state: PagesDetailsState | undefined, action: Action) {

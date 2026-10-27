@@ -182,57 +182,5 @@ export class PagesDetailsEffects {
       map(([{ data }]) => this.actions.loadAccessibilityInit({ url: data!.url })),
     );
   });
-
-  triggerPageHighlightsOnPageLoad$ = createEffect(() => {
-    return merge(
-      this.actions$.pipe(ofType(this.actions.loadPagesDetailsSuccess)),
-      this.store.select(selectCurrentLang).pipe(distinctUntilChanged()),
-    ).pipe(
-      filter(() => this.apiConfig.enableSideEffects !== false),
-      concatLatestFrom(() => [
-        this.store.select(this.selectors.selectPagesDetailsData),
-        this.store.select(this.selectors.selectPageHighlightsKey),
-        this.store.select(this.selectors.selectPagesDetailsState),
-        this.store.select(selectCurrentLang),
-      ]),
-      filter(([, data, key, state]) => !!data?.url && !!key && !state.pageHighlightsByKey[key]),
-      map(([, data, key, , lang]) =>
-        this.actions.loadPageHighlightsInit({
-          key: key as string,
-          pageData: {
-            title: data.title,
-            url: data.url,
-            dateRange: data.dateRange,
-            comparisonDateRange: data.comparisonDateRange,
-            dateRangeData: data.dateRangeData &&
-              omit([], data.dateRangeData),
-            comparisonDateRangeData: data.comparisonDateRangeData &&
-              omit([], data.comparisonDateRangeData),
-            topSearchTermsIncrease: data.topSearchTermsIncrease,
-            topSearchTermsDecrease: data.topSearchTermsDecrease,
-            language: lang === 'fr-CA' ? 'fr' : 'en',
-          },
-        }),
-      ),
-    );
-  });
-
-  loadPageHighlights$ = createEffect(() => {
-    return this.actions$.pipe(
-      ofType(this.actions.loadPageHighlightsInit),
-      mergeMap(({ key, pageData }) =>
-        this.api.getPageHighlights(pageData).pipe(
-          map(({ highlights }) => this.actions.loadPageHighlightsSuccess({ key, highlights })),
-          catchError((error) =>
-            of(
-              this.actions.loadPageHighlightsError({
-                error: error.message || 'Failed to load page highlights',
-              }),
-            ),
-          ),
-        ),
-      ),
-    );
-  });
 }
 
