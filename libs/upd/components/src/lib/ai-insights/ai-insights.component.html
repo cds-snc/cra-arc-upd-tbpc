@@ -44,77 +44,79 @@
         {{ 'ai-insights-error' | translate }}
       </div>
     } @else if (report(); as data) {
-      <div class="border-top pt-3">
-        <p class="mb-2">
-          <strong>{{ data.verdict }}</strong>
-        </p>
-
-        @if (data.missingScoreMetrics.length) {
-          <p class="mb-0 text-muted">
-            {{ 'ai-insights-missing-metrics' | translate }}:
-            {{ data.missingScoreMetrics.join(', ') }}
+      <upd-accordion [title]="'ai-insights-report'" [expanded]="true">
+        <div>
+          <p class="mb-2">
+            <strong>{{ data.verdict }}</strong>
           </p>
-        } @else {
-          <p class="mb-0 text-muted">
-            {{ 'ai-insights-metrics-complete' | translate }}
-          </p>
-        }
-      </div>
 
-      @for (insight of data.insights; track insight.finding) {
-        <div class="border-top pt-3">
-          <div
-            class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2"
-          >
-            <strong>{{ insight.finding }}</strong>
+          @if (data.missingScoreMetrics.length) {
+            <p class="mb-0 text-muted">
+              {{ 'ai-insights-missing-metrics' | translate }}:
+              {{ data.missingScoreMetrics.join(', ') }}
+            </p>
+          } @else {
+            <p class="mb-0 text-muted">
+              {{ 'ai-insights-metrics-complete' | translate }}
+            </p>
+          }
+        </div>
 
-            <span
-              class="badge text-nowrap"
-              [ngClass]="priorityClasses[insight.priority]"
+        @for (insight of data.insights; track insight.finding) {
+          <div class="border-top pt-3">
+            <div
+              class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2"
             >
-              {{ 'ai-insights-priority-' + insight.priority | translate }}
-            </span>
-          </div>
+              <strong>{{ insight.finding }}</strong>
 
-          @if (insight.evidence.length) {
-            <div class="text-muted">
-              {{ 'ai-insights-evidence' | translate }}
+              <span
+                class="badge text-nowrap"
+                [ngClass]="priorityClasses[insight.priority]"
+              >
+                {{ 'ai-insights-priority-' + insight.priority | translate }}
+              </span>
             </div>
 
-            <ul class="mb-2">
-              @for (evidence of insight.evidence; track evidence) {
-                <li>{{ evidence }}</li>
+            @if (insight.evidence.length) {
+              <div class="text-muted">
+                {{ 'ai-insights-evidence' | translate }}
+              </div>
+
+              <ul class="mb-2">
+                @for (evidence of insight.evidence; track evidence) {
+                  <li>{{ evidence }}</li>
+                }
+              </ul>
+            }
+
+            @if (insight.recommendation) {
+              <div class="text-muted">
+                {{ 'ai-insights-recommendation' | translate }}
+              </div>
+
+              <p class="mb-0">{{ insight.recommendation }}</p>
+            }
+          </div>
+        }
+
+        @if (data.limitations.length) {
+          <div class="border-top pt-3">
+            <div class="text-muted">
+              {{ 'ai-insights-limitations' | translate }}
+            </div>
+
+            <ul class="mb-0">
+              @for (limitation of data.limitations; track limitation) {
+                <li>{{ limitation }}</li>
               }
             </ul>
-          }
-
-          @if (insight.recommendation) {
-            <div class="text-muted">
-              {{ 'ai-insights-recommendation' | translate }}
-            </div>
-
-            <p class="mb-0">{{ insight.recommendation }}</p>
-          }
-        </div>
-      }
-
-      @if (data.limitations.length) {
-        <div class="border-top pt-3">
-          <div class="text-muted">
-            {{ 'ai-insights-limitations' | translate }}
           </div>
+        }
 
-          <ul class="mb-0">
-            @for (limitation of data.limitations; track limitation) {
-              <li>{{ limitation }}</li>
-            }
-          </ul>
-        </div>
-      }
-
-      <p class="mb-0 text-muted fst-italic">
-        {{ 'ai-insights-disclaimer' | translate }}
-      </p>
+        <p class="mb-0 text-muted fst-italic">
+          {{ 'ai-insights-disclaimer' | translate }}
+        </p>
+      </upd-accordion>
     }
   </div>
 </upd-card>

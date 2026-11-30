@@ -2269,6 +2269,7 @@
   "ai-insights-generate": "Générer l'analyse",
   "ai-insights-loading": "Chargement...",
   "ai-insights-error": "Une erreur s'est produite, veuillez réessayer.",
+  "ai-insights-report": "Analyse",
   "ai-insights-missing-metrics": "Absent du score pour cette période",
   "ai-insights-metrics-complete": "Toutes les mesures du score ont des données pour cette période",
   "ai-insights-priority-high": "Priorité élevée",

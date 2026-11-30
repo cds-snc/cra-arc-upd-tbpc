@@ -1884,6 +1884,7 @@
   "ai-insights-generate": "Generate insights",
   "ai-insights-loading": "Loading...",
   "ai-insights-error": "An error occurred, please try again.",
+  "ai-insights-report": "Analysis",
   "ai-insights-missing-metrics": "Missing from the score this period",
   "ai-insights-metrics-complete": "All score metrics have data for this period",
   "ai-insights-priority-high": "High priority",
