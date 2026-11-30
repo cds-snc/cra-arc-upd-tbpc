@@ -5,20 +5,27 @@ import { concatLatestFrom } from '@ngrx/operators';
 import { catchError, EMPTY, mergeMap, map, of, filter } from 'rxjs';
 import { ApiService } from '@dua-upd/upd/services';
 import {
+  selectCurrentLang,
   selectDatePeriod,
   selectDateRanges,
   selectRoute,
   selectRouteNestedParam,
 } from '@dua-upd/upd/state';
 import {
+  generateTaskPerformanceInsights,
   getCommentsAndWords,
   getCommentsAndWordsSuccess,
+  loadTaskPerformanceInsightsError,
+  loadTaskPerformanceInsightsInit,
+  loadTaskPerformanceInsightsSuccess,
   loadTasksDetailsError,
   loadTasksDetailsInit,
   loadTasksDetailsSuccess,
 } from './tasks-details.actions';
 import {
   selectTaskId,
+  selectTaskPerformanceInsights,
+  selectTaskPerformanceInsightsKey,
   selectTasksDetailsData,
 } from './tasks-details.selectors';
 import type { CommentsAndWordsByLang } from '@dua-upd/types-common';
@@ -109,6 +116,48 @@ export class TasksDetailsEffects {
             map((data) => getCommentsAndWordsSuccess({ data })),
             catchError(() => EMPTY),
           ),
+      ),
+    );
+  });
+
+  triggerTaskPerformanceInsights$ = createEffect(() => {
+    return this.actions$.pipe(
+      ofType(generateTaskPerformanceInsights),
+      concatLatestFrom(() => [
+        this.store.select(selectTasksDetailsData),
+        this.store.select(selectTaskPerformanceInsightsKey),
+        this.store.select(selectTaskPerformanceInsights),
+        this.store.select(selectCurrentLang),
+      ]),
+      filter(([, data, key, insights]) => !!data?._id && !!key && !insights),
+      map(([, data, key, , lang]) =>
+        loadTaskPerformanceInsightsInit({
+          key: key as string,
+          request: {
+            id: data._id,
+            dateRange: data.dateRange,
+            comparisonDateRange: data.comparisonDateRange || '',
+            language: lang === 'fr-CA' ? 'fr' : 'en',
+          },
+        }),
+      ),
+    );
+  });
+
+  loadTaskPerformanceInsights$ = createEffect(() => {
+    return this.actions$.pipe(
+      ofType(loadTaskPerformanceInsightsInit),
+      mergeMap(({ key, request }) =>
+        this.api.getTaskPerformanceInsights(request).pipe(
+          map((insights) =>
+            loadTaskPerformanceInsightsSuccess({ key, insights }),
+          ),
+          catchError(() =>
+            of(
+              loadTaskPerformanceInsightsError({ error: 'ai-insights-error' }),
+            ),
+          ),
+        ),
       ),
     );
   });

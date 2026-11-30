@@ -7,9 +7,15 @@ import type {
   ApiParams,
   IReports,
   TaskDetailsData,
+  TaskPerformanceInsightsData,
+  TaskPerformanceMetricChange,
+  TaskPerformanceInsightsInput,
+  TaskPerformanceInsightsRequest,
+  TaskPerformanceScoreComponent,
   TasksHomeData,
   DateRange,
 } from '@dua-upd/types-common';
+import { OpenRouterService } from '@dua-upd/external-data';
 import {
   dateRangeSplit,
   getHighDemandMetricStats,
@@ -21,7 +27,7 @@ import {
   type HighDemandMetric,
 } from '@dua-upd/utils-common';
 import { FeedbackService } from '@dua-upd/api/feedback';
-import { omit } from 'rambdax';
+import { omit, uniqBy } from 'rambdax';
 
 const DOCUMENTS_URL = () => process.env.DOCUMENTS_URL || '';
 
@@ -58,6 +64,16 @@ const tasksHomeCacheKey = (
   comparisonDateRangeString: string,
 ) => `getTasksHomeData-${dateRangeString}-${comparisonDateRangeString}`;
 
+const taskPerformanceInsightsCacheKey = (
+  params: TaskPerformanceInsightsRequest,
+) =>
+  `getTaskPerformanceInsights-${params.id}-${params.dateRange}-${params.comparisonDateRange}-${params.language}`;
+
+const INSIGHTS_TOP_PAGES_LIMIT = 10;
+const INSIGHTS_TOP_SEARCH_TERMS_LIMIT = 25;
+const INSIGHTS_TOP_CALL_DRIVERS_LIMIT = 15;
+const INSIGHTS_DAILY_METRICS_LIMIT = 31;
+
 const tmfCacheKey = (
   dateRangeString: string,
   comparisonDateRangeString: string,
@@ -69,6 +85,7 @@ export class TasksService {
     private db: DbService,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
     private feedbackService: FeedbackService,
+    private openRouterService: OpenRouterService,
   ) {}
 
   async getTasksHomeData(
@@ -355,6 +372,51 @@ export class TasksService {
     );
   }
 
+  async getTaskPerformanceInsights(
+    params: TaskPerformanceInsightsRequest,
+  ): Promise<TaskPerformanceInsightsData> {
+    if (!params || !params.id) {
+      throw Error(
+        'Attempted to get Task performance insights from API but no id was provided.',
+      );
+    }
+
+    if (!params.comparisonDateRange) {
+      throw Error(
+        'Attempted to get Task performance insights from API but no comparisonDateRange was provided.',
+      );
+    }
+
+    const cacheKey = taskPerformanceInsightsCacheKey(params);
+
+    const cachedData =
+      await this.cacheManager.get<TaskPerformanceInsightsData>(cacheKey);
+
+    if (cachedData) {
+      return cachedData;
+    }
+
+    const details = await this.getTaskDetails({
+      id: params.id,
+      dateRange: params.dateRange,
+      comparisonDateRange: params.comparisonDateRange,
+    });
+
+    const input = buildTaskPerformanceInsightsInput(details, params.language);
+
+    const analysis =
+      await this.openRouterService.getTaskPerformanceInsights(input);
+
+    const insights: TaskPerformanceInsightsData = {
+      ...analysis,
+      missingScoreMetrics: missingScoreMetricNames(input.scoreComponents),
+    };
+
+    await this.cacheManager.set(cacheKey, insights);
+
+    return insights;
+  }
+
   async getTaskDetails(params: ApiParams): Promise<TaskDetailsData> {
     if (!params || !params.id) {
       throw Error(
@@ -464,4 +526,340 @@ export class TasksService {
 
     return returnData;
   }
+}
+
+function missingScoreMetricNames(
+  components: TaskPerformanceScoreComponent[],
+): string[] {
+  return components.filter(({ included }) => !included).map(({ name }) => name);
+}
+
+const insightsScoreComponentText = (language: 'en' | 'fr') =>
+  language === 'fr'
+    ? {
+        calls: {
+          name: 'Appels / 100 visites',
+          detail: (calls: number, visits: number) =>
+            `${calls} appels pour ${visits} visites`,
+        },
+        feedback: {
+          name: 'Commentaires négatifs / 1 000 visites',
+          detail: (negativeFeedback: number, visits: number) =>
+            `${negativeFeedback} réponses négatives pour ${visits} visites`,
+        },
+        survey: {
+          name: 'Sondage du GC sur la réussite des tâches',
+          detail: (completed: number, total: number) =>
+            `${completed} des ${total} répondants au sondage ont indiqué avoir accompli la tâche`,
+        },
+      }
+    : {
+        calls: {
+          name: 'Calls / 100 visits',
+          detail: (calls: number, visits: number) =>
+            `${calls} calls over ${visits} visits`,
+        },
+        feedback: {
+          name: 'Negative feedback / 1,000 visits',
+          detail: (negativeFeedback: number, visits: number) =>
+            `${negativeFeedback} negative responses over ${visits} visits`,
+        },
+        survey: {
+          name: 'GC task success survey',
+          detail: (completed: number, total: number) =>
+            `${completed} of ${total} survey respondents indicated they completed the task`,
+        },
+      };
+
+const metricChange = (
+  current: number | null | undefined,
+  previous: number | null | undefined,
+  percentChange: number | null | undefined,
+): TaskPerformanceMetricChange => ({
+  current: current ?? null,
+  previous: previous ?? null,
+  percentChange: percentChange ?? null,
+});
+
+const previousFromDifference = (
+  current: number | null | undefined,
+  difference: number | null | undefined,
+) =>
+  typeof current === 'number' && typeof difference === 'number'
+    ? current - difference
+    : null;
+
+const withEffectiveWeights = (
+  components: TaskPerformanceScoreComponent[],
+): TaskPerformanceScoreComponent[] => {
+  const includedWeight = components.reduce(
+    (total, component) =>
+      component.included ? total + component.weight : total,
+    0,
+  );
+
+  return components.map((component) => ({
+    ...component,
+    weight:
+      includedWeight && component.included
+        ? component.weight / includedWeight
+        : 0,
+  }));
+};
+
+const changeBetween = (
+  current: number | null | undefined,
+  previous: number | null | undefined,
+) => (!current || !previous ? null : percentChange(current, previous, 5));
+
+const toDateOnly = (date: Date | string | null | undefined) =>
+  date ? new Date(date).toISOString().slice(0, 10) : null;
+
+function buildTaskPerformanceInsightsInput(
+  details: TaskDetailsData,
+  language: 'en' | 'fr',
+): TaskPerformanceInsightsInput {
+  const visits = details.visits ?? 0;
+  const callsPer100Visits = details.callsPer100Visits || 0;
+  const negativeFeedbackPer1000Visits = details.dyfNoPer1000Visits || 0;
+  const surveyTotal = details.survey ?? 0;
+  const surveyCompleted = details.survey_completed ?? 0;
+  const surveySuccessRate = (surveyCompleted || 0) / (surveyTotal || 0) || null;
+  const previousSurveyTotal = details.comparisonDateRangeData?.survey ?? 0;
+  const previousSurveyCompleted =
+    details.comparisonDateRangeData?.survey_completed ?? 0;
+  const previousSurveySuccessRate =
+    (previousSurveyCompleted || 0) / (previousSurveyTotal || 0) || null;
+  const previousCallsPer100Visits = previousFromDifference(
+    callsPer100Visits,
+    details.callsPer100VisitsDifference,
+  );
+  const previousNegativeFeedbackPer1000Visits = previousFromDifference(
+    negativeFeedbackPer1000Visits,
+    details.dyfNoPer1000VisitsDifference,
+  );
+  const componentText = insightsScoreComponentText(language);
+  const performanceScore = details.performance_score ?? null;
+  const changeInPoints =
+    typeof details.performanceScorePercentChange === 'number'
+      ? (details.performanceScoreDifference ?? null)
+      : null;
+
+  const pages = details.visitsByPage ?? [];
+  const topPages = uniqBy(
+    ({ url }) => url,
+    [
+      ...[...pages]
+        .sort((a, b) => b.dyfNo - a.dyfNo)
+        .slice(0, INSIGHTS_TOP_PAGES_LIMIT),
+      ...[...pages]
+        .sort((a, b) => b.visits - a.visits)
+        .slice(0, INSIGHTS_TOP_PAGES_LIMIT),
+    ],
+  );
+
+  return {
+    language,
+    taskTitle: details.title,
+    program: details.program,
+    service: details.service,
+    group: details.group,
+    topic: details.topic,
+    subtopic: details.subtopic,
+    status: details.status,
+    channels: details.channel ?? [],
+    userTypes: details.user_type ?? [],
+    currentPeriod: details.dateRange,
+    previousPeriod: details.comparisonDateRange ?? '',
+    performanceScore,
+    performanceScoreChangeInPoints: changeInPoints,
+    previousPerformanceScore:
+      performanceScore !== null && changeInPoints !== null
+        ? performanceScore - changeInPoints
+        : null,
+    historicalAverage: details.historical_average ?? null,
+    seasonalAverage: details.seasonal_average ?? null,
+    performanceRank: details.perf_rank ?? null,
+    totalTasksRanked: details.perf_total_tasks ?? null,
+    demandRank: details.tmf_rank ?? null,
+    totalTasksByDemand: details.tmf_total_tasks ?? null,
+    isHighDemand: Boolean(details.is_high_demand),
+    highDemandMetrics: details.high_demand_metrics ?? [],
+    visits: metricChange(
+      visits,
+      details.comparisonDateRangeData?.visits,
+      details.visitsPercentChange,
+    ),
+    calls: metricChange(
+      details.totalCalls,
+      details.comparisonDateRangeData?.totalCalls,
+      details.totalCallsPercentChange,
+    ),
+    callsPer100Visits: metricChange(
+      callsPer100Visits,
+      previousCallsPer100Visits,
+      details.callsPer100VisitsPercentChange,
+    ),
+    negativeFeedback: metricChange(
+      details.dateRangeData?.dyfNo,
+      details.comparisonDateRangeData?.dyfNo,
+      changeBetween(
+        details.dateRangeData?.dyfNo,
+        details.comparisonDateRangeData?.dyfNo,
+      ),
+    ),
+    negativeFeedbackPer1000Visits: metricChange(
+      negativeFeedbackPer1000Visits,
+      previousNegativeFeedbackPer1000Visits,
+      details.dyfNoPer1000VisitsPercentChange,
+    ),
+    positiveFeedback: metricChange(
+      details.dateRangeData?.dyfYes,
+      details.comparisonDateRangeData?.dyfYes,
+      changeBetween(
+        details.dateRangeData?.dyfYes,
+        details.comparisonDateRangeData?.dyfYes,
+      ),
+    ),
+    commentCount: metricChange(
+      details.numComments,
+      null,
+      details.numCommentsPercentChange,
+    ),
+    surveyRespondents: metricChange(
+      surveyTotal,
+      previousSurveyTotal,
+      changeBetween(surveyTotal, previousSurveyTotal),
+    ),
+    surveyCompletions: metricChange(
+      surveyCompleted,
+      previousSurveyCompleted,
+      changeBetween(surveyCompleted, previousSurveyCompleted),
+    ),
+    scoreComponents: withEffectiveWeights([
+      {
+        key: 'calls',
+        name: componentText.calls.name,
+        value: callsPer100Visits,
+        previousValue: previousCallsPer100Visits,
+        percentChange: details.callsPer100VisitsPercentChange ?? null,
+        weight: 0.3,
+        included: Boolean(callsPer100Visits),
+        higherIsBetter: false,
+        detail: componentText.calls.detail(details.totalCalls ?? 0, visits),
+      },
+      {
+        key: 'feedback',
+        name: componentText.feedback.name,
+        value: negativeFeedbackPer1000Visits,
+        previousValue: previousNegativeFeedbackPer1000Visits,
+        percentChange: details.dyfNoPer1000VisitsPercentChange ?? null,
+        weight: 0.4,
+        included: Boolean(negativeFeedbackPer1000Visits),
+        higherIsBetter: false,
+        detail: componentText.feedback.detail(
+          details.dateRangeData?.dyfNo ?? 0,
+          visits,
+        ),
+      },
+      {
+        key: 'survey',
+        name: componentText.survey.name,
+        value: surveySuccessRate,
+        previousValue: previousSurveySuccessRate,
+        percentChange: changeBetween(
+          surveySuccessRate,
+          previousSurveySuccessRate,
+        ),
+        weight: 0.3,
+        included:
+          surveySuccessRate !== null && Number.isFinite(surveySuccessRate),
+        higherIsBetter: true,
+        detail: componentText.survey.detail(surveyCompleted, surveyTotal),
+      },
+    ]),
+    googleSearch: {
+      clicks: metricChange(
+        details.gscTotalClicks,
+        details.comparisonDateRangeData?.gscTotalClicks,
+        details.gscTotalClicksPercentChange,
+      ),
+      impressions: metricChange(
+        details.gscTotalImpressions,
+        details.comparisonDateRangeData?.gscTotalImpressions,
+        details.gscTotalImpressionsPercentChange,
+      ),
+      ctr: metricChange(
+        details.gscTotalCtr,
+        details.comparisonDateRangeData?.gscTotalCtr,
+        details.gscTotalCtrPercentChange,
+      ),
+      averagePosition: metricChange(
+        details.gscTotalPosition,
+        details.comparisonDateRangeData?.gscTotalPosition,
+        details.gscTotalPositionPercentChange,
+      ),
+    },
+    callsByEnquiryLine: (details.dateRangeData?.calldriversEnquiry ?? []).map(
+      ({ enquiry_line, calls }) => ({ enquiryLine: enquiry_line, calls }),
+    ),
+    callDrivers: (details.callsByTopic ?? [])
+      .slice(0, INSIGHTS_TOP_CALL_DRIVERS_LIMIT)
+      .map((topic) => ({
+        enquiryLine: topic.enquiry_line,
+        topic: topic.topic,
+        subtopic: topic.subtopic,
+        subSubtopic: topic.sub_subtopic,
+        calls: topic.calls,
+        callsChange: topic.callsDifference ?? null,
+        callsPercentChange: topic.callsPercentChange ?? null,
+      })),
+    dailyMetrics: (details.metricsByDay ?? [])
+      .slice(-INSIGHTS_DAILY_METRICS_LIMIT)
+      .map((day) => ({
+        date: toDateOnly(day.date) ?? '',
+        visits: day.visits,
+        calls: day.calls,
+        negativeFeedback: day.dyfNo ?? day.dyf_no ?? 0,
+        positiveFeedback: day.dyfYes ?? day.dyf_yes ?? 0,
+      })),
+    monthlyScoreHistory: (details.individualHistory ?? []).map((month) => ({
+      month: new Date(month.month).toISOString().slice(0, 7),
+      score: month.individual_score,
+      callsPer100Visits: month.calls_per_100,
+      negativeFeedbackPer1000Visits: month.neg_feedback_per_1000,
+      surveySuccessRate: month.survey_success_rate,
+    })),
+    topPages: topPages.map((page) => ({
+      title: page.title,
+      url: page.url,
+      language: page.language,
+      pageStatus: page.pageStatus,
+      visits: page.visits,
+      visitsPercentChange: page.visitsPercentChange,
+      negativeFeedback: page.dyfNo,
+      negativeFeedbackPercentChange: page.dyfNoPercentChange,
+      positiveFeedback: page.dyfYes,
+      googleSearchClicks: page.gscTotalClicks ?? null,
+      googleSearchPosition: page.gscTotalPosition ?? null,
+    })),
+    topInternalSearchTerms: (details.searchTerms ?? [])
+      .slice(0, INSIGHTS_TOP_SEARCH_TERMS_LIMIT)
+      .map((term) => ({
+        term: term.term,
+        clicks: term.clicks,
+        clicksPercentChange: term.clicksChange ?? null,
+        position: term.position ?? null,
+      })),
+    topGoogleSearchTerms: [...(details.gsc_searchterms ?? [])]
+      .sort((a, b) => b.clicks - a.clicks)
+      .slice(0, INSIGHTS_TOP_SEARCH_TERMS_LIMIT)
+      .map((term) => ({
+        term: term.term,
+        clicks: term.clicks,
+        impressions: term.impressions,
+        ctr: term.ctr,
+        position: term.position,
+      })),
+  };
 }

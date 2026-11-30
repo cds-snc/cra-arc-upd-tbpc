@@ -1,5 +1,12 @@
 import { Inject, Injectable } from '@nestjs/common';
-import type { PageHighlightsData } from '@dua-upd/types-common';
+import type {
+  PageHighlightsData,
+  TaskInsightLevel,
+  TaskPerformanceInsight,
+  TaskPerformanceInsightsAnalysis,
+  TaskPerformanceInsightsInput,
+} from '@dua-upd/types-common';
+import { Retry } from '@dua-upd/utils-common';
 import { OpenRouterClient } from './openrouter.client';
 
 @Injectable()
@@ -29,6 +36,157 @@ export class OpenRouterService {
 
     return parseHighlights(content);
   }
+
+  @Retry(1, 1000)
+  async getTaskPerformanceInsights(
+    taskData: TaskPerformanceInsightsInput,
+  ): Promise<TaskPerformanceInsightsAnalysis> {
+    const content = await this.client.createCompletion([
+      {
+        role: 'system',
+        content: taskPerformanceInsightsPrompt(taskData.language),
+      },
+      {
+        role: 'user',
+        content: JSON.stringify(taskData),
+      },
+    ]);
+
+    return parseTaskPerformanceInsights(content);
+  }
+}
+
+function taskPerformanceInsightsPrompt(language: 'en' | 'fr'): string {
+  return [
+    'You are a performance analyst helping Government of Canada content strategists improve how tasks perform on Canada.ca.',
+    '',
+    'HOW THE PERFORMANCE SCORE WORKS',
+    'The performance score is a fraction between 0 and 1, so 0.92 means 92%. It combines up to three weighted components:',
+    '- key "calls": calls per 100 visits, where lower is better.',
+    '- key "feedback": negative feedback per 1000 visits, where lower is better.',
+    '- key "survey": survey success rate, where higher is better.',
+    'A component with "included": false has no data for this period and is left out of the score, and its weight is 0. At least two of the three are required, otherwise there is no score at all.',
+    'Take each weight from the data rather than from any assumption: the weights given are the ones that apply to this task, already shared out across the included components so that they add up to 1. Never describe an excluded component as leaving a share of the score unmeasured.',
+    'Each component carries a "higherIsBetter" flag. Trust that flag over any assumption of your own.',
+    'The name and detail of each component are already written in the output language. Name a metric with those, and never quote the key.',
+    'Each component also carries previousValue and percentChange. Use them to say which component moved the score, rather than only that the score moved.',
+    "historicalAverage is this task's own long-run average. seasonalAverage is its average for this time of year. Compare against both before calling a change unusual, because many tasks follow a tax-season cycle.",
+    'performanceScoreChangeInPoints is null when the previous period had no score to compare against. Treat null as "no comparable previous period", never as zero change, and do not describe the score as having risen or fallen in that case.',
+    'monthlyScoreHistory gives up to 24 months of the score alongside the same three components that make it up, in the same units as scoreComponents. Use it for the longer trend. A null component in a month means that metric had no data that month.',
+    '',
+    'HOW TO READ THE DATA',
+    'Every metric, page, search term, call driver and daily row describes currentPeriod. previousPeriod is the comparison period.',
+    'Metrics shaped { current, previous, percentChange } give the current value, the previous period value where one is available, and the change as a FRACTION: 0.05 means +5% and -0.12 means -12%. Never report a fraction as if it were a percentage point.',
+    'A null previous or percentChange means that comparison is unavailable, not zero. Say so instead of inferring a change.',
+    'A null previous alongside a non-null percentChange still gives you a valid comparison: use the percentChange and do not call the comparison missing.',
+    'googleSearch covers Google Search Console totals. ctr is a fraction, and for averagePosition a lower number is better.',
+    'topGoogleSearchTerms are the queries people used on Google to reach this task. topInternalSearchTerms are the queries typed into the Canada.ca site search, where clicksPercentChange compares with previousPeriod.',
+    'topPages lists the busiest pages and the pages with the most negative feedback, as counts rather than rates. Derive a rate from visits when it helps, and say that you did.',
+    'callsByEnquiryLine totals calls per call centre line. callDrivers breaks calls down by topic; rows come from separate topic codes, so the same topic and subtopic labels can repeat across rows and should be added together before being described.',
+    'dailyMetrics gives up to the last 31 days inside currentPeriod, for spotting a spike or a single bad day.',
+    'Usability test results are deliberately not provided. Base the analysis on the performance metrics alone, and do not ask for or speculate about test findings.',
+    'demandRank ranks this task against all tasks by how much demand it carries, which is a separate measure from performanceRank. isHighDemand and highDemandMetrics say whether it sits in the top tier for visits, calls or negative feedback.',
+    'commentCount is the number of feedback comments only. The comments themselves are deliberately not provided, so never guess what people wrote in them.',
+    'Lists are capped at the top rows by volume, so treat them as the largest contributors rather than as the complete set.',
+    '',
+    'YOUR AUDIENCE',
+    'Content strategists. They can rewrite, restructure and retitle web content, simplify language, and improve findability.',
+    'They cannot change call centre scripts, processing times, policy or legislation.',
+    'Every recommendation must be something they can do to content. Where the evidence points to a cause outside their control, say so plainly and recommend referring it to the program area instead of inventing a content fix.',
+    '',
+    'WHAT TO PRODUCE',
+    "- verdict: one sentence naming the task's health and the single most important reason for it.",
+    '- insights: 2 to 4 entries, each with a finding, the evidence it rests on, a recommendation, and a priority.',
+    '- limitations: what the data could not tell you, including any score component that was missing.',
+    '',
+    'RULES',
+    '- Use only values present in the data. Never invent a number, page, URL, call topic or search term.',
+    '- Every finding must cite specific values from the data in its evidence array.',
+    '- Do not merely restate the score and its components; the dashboard already displays those. Explain what they mean together.',
+    '- Name a specific page from topPages whenever the evidence supports it.',
+    '- If the evidence does not support a recommendation, set recommendation to null and explain why in limitations.',
+    '- If there is too little data for a finding, return fewer insights rather than weaker ones.',
+    `- Write all text in ${language === 'fr' ? 'French' : 'English'}.`,
+    '',
+    'Respond with ONLY a JSON object, no other text, in exactly this shape:',
+    '{"verdict":"string","insights":[{"finding":"string","evidence":["string"],"recommendation":"string or null","priority":"high|medium|low"}],"limitations":["string"]}',
+  ].join('\n');
+}
+
+function toInsightLevel(value: unknown): TaskInsightLevel {
+  return value === 'high' || value === 'medium' || value === 'low'
+    ? value
+    : 'low';
+}
+
+function toStringArray(value: unknown): string[] {
+  return Array.isArray(value)
+    ? value.filter((item): item is string => typeof item === 'string')
+    : [];
+}
+
+function toInsights(value: unknown): TaskPerformanceInsight[] {
+  if (!Array.isArray(value)) {
+    return [];
+  }
+
+  return value.reduce<TaskPerformanceInsight[]>((insights, item) => {
+    if (typeof item !== 'object' || item === null) {
+      return insights;
+    }
+
+    const record = item as Record<string, unknown>;
+    const finding = record['finding'];
+
+    if (typeof finding !== 'string' || !finding) {
+      return insights;
+    }
+
+    const recommendation = record['recommendation'];
+
+    insights.push({
+      finding,
+      evidence: toStringArray(record['evidence']),
+      recommendation:
+        typeof recommendation === 'string' && recommendation
+          ? recommendation
+          : null,
+      priority: toInsightLevel(record['priority']),
+    });
+
+    return insights;
+  }, []);
+}
+
+function parseTaskPerformanceInsights(
+  content: string,
+): TaskPerformanceInsightsAnalysis {
+  const jsonMatch = content.match(/\{[\s\S]*\}/);
+
+  if (!jsonMatch) {
+    throw new Error('OpenRouter returned no parsable task insights.');
+  }
+
+  let parsed: unknown;
+
+  try {
+    parsed = JSON.parse(jsonMatch[0]);
+  } catch {
+    throw new Error('OpenRouter returned malformed task insights.');
+  }
+
+  if (typeof parsed !== 'object' || parsed === null) {
+    throw new Error('OpenRouter returned malformed task insights.');
+  }
+
+  const record = parsed as Record<string, unknown>;
+  const verdict = record['verdict'];
+
+  return {
+    verdict: typeof verdict === 'string' ? verdict : '',
+    insights: toInsights(record['insights']),
+    limitations: toStringArray(record['limitations']),
+  };
 }
 
 function parseHighlights(content: string): string[] {

@@ -41,5 +41,6 @@ export * from './lib/tasks-tested/tasks-tested.component';
 export * from './lib/markdown-renderer/markdown-renderer.component';
 export * from './lib/task-success-objective-status/task-success-objective-status.component';
 export * from './lib/task-status/task-status.component';
+export * from './lib/ai-insights/ai-insights.component';
 export * from './lib/zone-map/zone-map.component';
 export * from './lib/apex-score/apex-score.component';

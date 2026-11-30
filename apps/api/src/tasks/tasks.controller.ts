@@ -1,4 +1,5 @@
-import { Controller, Get, Header, Query } from '@nestjs/common';
+import { Body, Controller, Get, Header, Post, Query } from '@nestjs/common';
+import type { TaskPerformanceInsightsRequest } from '@dua-upd/types-common';
 import { TasksService } from './tasks.service';
 
 @Controller('tasks')
@@ -18,5 +19,12 @@ export class TasksController {
     @Query('comparisonDateRange') comparisonDateRange: string,
   ) {
     return await this.tasksService.getTaskDetails({ id, dateRange, comparisonDateRange });
+  }
+
+  @Post('performance-insights')
+  async getTaskPerformanceInsights(
+    @Body() request: TaskPerformanceInsightsRequest,
+  ) {
+    return await this.tasksService.getTaskPerformanceInsights(request);
   }
 }

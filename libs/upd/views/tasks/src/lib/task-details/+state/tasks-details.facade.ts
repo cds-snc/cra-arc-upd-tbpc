@@ -875,6 +875,20 @@ export class TasksDetailsFacade {
     this.store.dispatch(TasksDetailsActions.getCommentsAndWords());
   }
 
+  performanceInsights$ = this.store.select(
+    TasksDetailsSelectors.selectTaskPerformanceInsights,
+  );
+  performanceInsightsLoading$ = this.store.select(
+    TasksDetailsSelectors.selectTaskPerformanceInsightsLoading,
+  );
+  performanceInsightsError$ = this.store.select(
+    TasksDetailsSelectors.selectTaskPerformanceInsightsError,
+  );
+
+  generatePerformanceInsights() {
+    this.store.dispatch(TasksDetailsActions.generateTaskPerformanceInsights());
+  }
+
   /**
    * Use the initialization action to perform one
    * or more tasks in your Effects.

@@ -848,6 +848,14 @@ export class TasksViewService extends DbViewNew<
       performanceScore: metricsWithComparisons.performanceScore,
       historicalAverage: metricsWithComparisons.historical_average,
       seasonalAverage: metricsWithComparisons.seasonal_average,
+      survey: metricsWithComparisons.survey,
+      survey_completed: metricsWithComparisons.survey_completed,
+      visits: metricsWithComparisons.visits,
+      totalCalls: metricsWithComparisons.totalCalls,
+      gscTotalClicks: metricsWithComparisons.gscTotalClicks,
+      gscTotalImpressions: metricsWithComparisons.gscTotalImpressions,
+      gscTotalCtr: metricsWithComparisons.gscTotalCtr,
+      gscTotalPosition: metricsWithComparisons.gscTotalPosition,
     };
 
     const comparisonDateRangeData = {
@@ -870,6 +878,14 @@ export class TasksViewService extends DbViewNew<
       performanceScore: previousMetrics.performanceScore,
       historicalAverage: metricsWithComparisons.historical_average,
       seasonalAverage: metricsWithComparisons.seasonal_average,
+      survey: previousMetrics.survey,
+      survey_completed: previousMetrics.survey_completed,
+      visits: previousMetrics.visits,
+      totalCalls: previousMetrics.totalCalls,
+      gscTotalClicks: previousMetrics.gscTotalClicks,
+      gscTotalImpressions: previousMetrics.gscTotalImpressions,
+      gscTotalCtr: previousMetrics.gscTotalCtr,
+      gscTotalPosition: previousMetrics.gscTotalPosition,
     };
 
     const callsByTopicPercentChange = getArraySelectedPercentChange(

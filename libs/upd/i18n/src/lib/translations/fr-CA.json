@@ -2259,5 +2259,23 @@
 
   "zone-map-note-poor-improving": "Surveillez de près",
   "zone-map-note-poor-steady": "Corrigez la situation",
-  "zone-map-note-poor-declining": "Corrigez la situation maintenant"
+  "zone-map-note-poor-declining": "Corrigez la situation maintenant",
+  "page-highlights-title": "Faits saillants IA",
+  "page-highlights-loading": "Chargement...",
+  "page-highlights-error": "Une erreur s'est produite, veuillez réessayer.",
+  "page-highlights-empty": "Les faits saillants ne sont pas disponibles pour cette plage de dates.",
+  "ai-insights-title": "Analyse IA",
+  "ai-insights-description": "Obtenez une analyse générée par IA du rendement de cette tâche pour",
+  "ai-insights-generate": "Générer l'analyse",
+  "ai-insights-loading": "Chargement...",
+  "ai-insights-error": "Une erreur s'est produite, veuillez réessayer.",
+  "ai-insights-missing-metrics": "Absent du score pour cette période",
+  "ai-insights-metrics-complete": "Toutes les mesures du score ont des données pour cette période",
+  "ai-insights-priority-high": "Priorité élevée",
+  "ai-insights-priority-medium": "Priorité moyenne",
+  "ai-insights-priority-low": "Priorité faible",
+  "ai-insights-evidence": "Données à l'appui",
+  "ai-insights-recommendation": "Mesure recommandée",
+  "ai-insights-limitations": "Ce que cette analyse n'a pas pu déterminer",
+  "ai-insights-disclaimer": "Généré par IA à partir des données affichées sur cette page. Examinez les données à l'appui avant d'agir."
 }

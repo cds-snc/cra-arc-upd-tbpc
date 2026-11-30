@@ -41,7 +41,7 @@ export class OpenRouterClient {
             'X-Title': process.env.OPENROUTER_APP_NAME,
           }),
         },
-        timeout: 30000,
+        timeout: 90000,
       },
     );
 

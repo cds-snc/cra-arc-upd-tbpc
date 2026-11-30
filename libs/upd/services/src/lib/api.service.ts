@@ -15,6 +15,8 @@ import type {
   ProjectsHomeData,
   TasksHomeData,
   TaskDetailsData,
+  TaskPerformanceInsightsData,
+  TaskPerformanceInsightsRequest,
   ProjectsDetailsData,
   ReportsData,
 } from '@dua-upd/types-common';
@@ -56,6 +58,13 @@ export class ApiService {
     return this.http.post<{ highlights: string[] }>(
       '/api/pages/page-highlights',
       { pageData },
+    );
+  }
+
+  getTaskPerformanceInsights(request: TaskPerformanceInsightsRequest) {
+    return this.http.post<TaskPerformanceInsightsData>(
+      '/api/tasks/performance-insights',
+      request,
     );
   }
 

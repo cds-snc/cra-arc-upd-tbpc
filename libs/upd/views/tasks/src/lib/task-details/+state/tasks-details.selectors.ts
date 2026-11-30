@@ -196,3 +196,31 @@ export const selectDyfNoPerVisitsSeries = createSelector(
     ];
   },
 );
+
+export const selectTaskPerformanceInsightsKey = createSelector(
+  selectTasksDetailsData,
+  selectCurrentLang,
+  (data, lang) =>
+    data?._id
+      ? `${data._id}|${data.dateRange}|${data.comparisonDateRange || ''}|${
+          lang === 'fr-CA' ? 'fr' : 'en'
+        }`
+      : null,
+);
+
+export const selectTaskPerformanceInsights = createSelector(
+  selectTasksDetailsState,
+  selectTaskPerformanceInsightsKey,
+  (state: TasksDetailsState, key) =>
+    key ? state.performanceInsightsByKey[key] || null : null,
+);
+
+export const selectTaskPerformanceInsightsLoading = createSelector(
+  selectTasksDetailsState,
+  (state: TasksDetailsState) => state.loadingPerformanceInsights,
+);
+
+export const selectTaskPerformanceInsightsError = createSelector(
+  selectTasksDetailsState,
+  (state: TasksDetailsState) => state.errorPerformanceInsights,
+);

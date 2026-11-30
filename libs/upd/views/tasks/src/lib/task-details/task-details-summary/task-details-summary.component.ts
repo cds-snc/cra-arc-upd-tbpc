@@ -93,6 +93,11 @@ export class TaskDetailsSummaryComponent implements OnInit {
   perfRank$ = this.taskDetailsService.perfRank$;
   perfTotalTasks$ = this.taskDetailsService.perfTotalTasks$;
 
+  performanceInsights$ = this.taskDetailsService.performanceInsights$;
+  performanceInsightsLoading$ =
+    this.taskDetailsService.performanceInsightsLoading$;
+  performanceInsightsError$ = this.taskDetailsService.performanceInsightsError$;
+
   currentLang$ = this.i18n.currentLang$;
   langLink = 'en';
 
@@ -117,6 +122,10 @@ export class TaskDetailsSummaryComponent implements OnInit {
     successRate >= 0.8 ? 'pass' : 'fail';
 
   hasTopicIds$ = this.taskDetailsService.hasTopicIds$;
+
+  generatePerformanceInsights() {
+    this.taskDetailsService.generatePerformanceInsights();
+  }
 
   callsEmptyMessages$ = this.hasTopicIds$.pipe(
     map((hasTopicIds) =>

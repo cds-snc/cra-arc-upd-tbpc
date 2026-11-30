@@ -146,6 +146,144 @@ export type PageHighlightsData = Pick<
   language: 'en' | 'fr';
 };
 
+export type TaskInsightLevel = 'high' | 'medium' | 'low';
+
+export type TaskPerformanceInsight = {
+  finding: string;
+  evidence: string[];
+  recommendation: string | null;
+  priority: TaskInsightLevel;
+};
+
+export type TaskPerformanceInsightsData = {
+  verdict: string;
+  missingScoreMetrics: string[];
+  insights: TaskPerformanceInsight[];
+  limitations: string[];
+};
+
+export type TaskPerformanceInsightsAnalysis = Omit<
+  TaskPerformanceInsightsData,
+  'missingScoreMetrics'
+>;
+
+export type TaskPerformanceScoreComponent = {
+  key: 'calls' | 'feedback' | 'survey';
+  name: string;
+  value: number | null;
+  previousValue: number | null;
+  percentChange: number | null;
+  weight: number;
+  included: boolean;
+  higherIsBetter: boolean;
+  detail: string;
+};
+
+export type TaskPerformanceMetricChange = {
+  current: number | null;
+  previous: number | null;
+  percentChange: number | null;
+};
+
+export type TaskPerformanceInsightsInput = {
+  language: 'en' | 'fr';
+  taskTitle: string;
+  program: string;
+  service: string;
+  group: string;
+  topic: string;
+  subtopic: string;
+  status: string;
+  channels: string[];
+  userTypes: string[];
+  currentPeriod: string;
+  previousPeriod: string;
+  performanceScore: number | null;
+  performanceScoreChangeInPoints: number | null;
+  previousPerformanceScore: number | null;
+  historicalAverage: number | null;
+  seasonalAverage: number | null;
+  performanceRank: number | null;
+  totalTasksRanked: number | null;
+  demandRank: number | null;
+  totalTasksByDemand: number | null;
+  isHighDemand: boolean;
+  highDemandMetrics: string[];
+  visits: TaskPerformanceMetricChange;
+  calls: TaskPerformanceMetricChange;
+  callsPer100Visits: TaskPerformanceMetricChange;
+  negativeFeedback: TaskPerformanceMetricChange;
+  negativeFeedbackPer1000Visits: TaskPerformanceMetricChange;
+  positiveFeedback: TaskPerformanceMetricChange;
+  commentCount: TaskPerformanceMetricChange;
+  surveyRespondents: TaskPerformanceMetricChange;
+  surveyCompletions: TaskPerformanceMetricChange;
+  scoreComponents: TaskPerformanceScoreComponent[];
+  googleSearch: {
+    clicks: TaskPerformanceMetricChange;
+    impressions: TaskPerformanceMetricChange;
+    ctr: TaskPerformanceMetricChange;
+    averagePosition: TaskPerformanceMetricChange;
+  };
+  callsByEnquiryLine: { enquiryLine: string; calls: number }[];
+  callDrivers: {
+    enquiryLine: string;
+    topic: string;
+    subtopic: string;
+    subSubtopic: string;
+    calls: number;
+    callsChange: number | null;
+    callsPercentChange: number | null;
+  }[];
+  dailyMetrics: {
+    date: string;
+    visits: number;
+    calls: number;
+    negativeFeedback: number;
+    positiveFeedback: number;
+  }[];
+  monthlyScoreHistory: {
+    month: string;
+    score: number | null;
+    callsPer100Visits: number | null;
+    negativeFeedbackPer1000Visits: number | null;
+    surveySuccessRate: number | null;
+  }[];
+  topPages: {
+    title: string;
+    url: string;
+    language: string;
+    pageStatus: string;
+    visits: number;
+    visitsPercentChange: number | null;
+    negativeFeedback: number;
+    negativeFeedbackPercentChange: number | null;
+    positiveFeedback: number;
+    googleSearchClicks: number | null;
+    googleSearchPosition: number | null;
+  }[];
+  topInternalSearchTerms: {
+    term: string;
+    clicks: number;
+    clicksPercentChange: number | null;
+    position: number | null;
+  }[];
+  topGoogleSearchTerms: {
+    term: string;
+    clicks: number;
+    impressions: number;
+    ctr: number;
+    position: number;
+  }[];
+};
+
+export type TaskPerformanceInsightsRequest = {
+  id: string;
+  dateRange: string;
+  comparisonDateRange: string;
+  language: 'en' | 'fr';
+};
+
 export interface OverviewAggregatedData {
   visitors: number;
   visits: number;
@@ -421,6 +559,14 @@ export type TasksHomeData = ViewData<TasksHomeAggregatedData[]> & {
 
 export interface TaskDetailsMetrics {
   calldriversEnquiry: { enquiry_line: string; calls: number }[];
+  visits?: number | null;
+  totalCalls?: number | null;
+  survey?: number | null;
+  survey_completed?: number | null;
+  gscTotalClicks?: number | null;
+  gscTotalImpressions?: number | null;
+  gscTotalCtr?: number | null;
+  gscTotalPosition?: number | null;
   callsPer100VisitsByDay: { date: string; calls: number | null }[];
   dyfNoPer1000VisitsByDay: { date: string; dyfNo: number | null }[];
   dyfYes: number;
@@ -514,6 +660,23 @@ export interface TaskDetailsData extends EntityDetailsData<TaskDetailsMetrics> {
     numCommentsPercentChange: number | null;
   }[];
   feedbackByDay: { date: string; numComments: number }[];
+  metricsByDay?: {
+    date: string;
+    visits: number;
+    calls: number;
+    numComments: number;
+    dyfNo?: number;
+    dyfYes?: number;
+    dyf_no?: number;
+    dyf_yes?: number;
+  }[];
+  gsc_searchterms?: {
+    term: string;
+    clicks: number;
+    impressions: number;
+    ctr: number;
+    position: number;
+  }[];
   numComments?: number;
   numCommentsPercentChange?: number | null;
   survey?: number | null;

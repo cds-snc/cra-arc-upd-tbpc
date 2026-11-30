@@ -1,7 +1,10 @@
 import { createReducer, on, Action } from '@ngrx/store';
 
 import * as TasksDetailsActions from './tasks-details.actions';
-import type { TaskDetailsData } from '@dua-upd/types-common';
+import type {
+  TaskDetailsData,
+  TaskPerformanceInsightsData,
+} from '@dua-upd/types-common';
 
 export const TASKS_DETAILS_FEATURE_KEY = 'tasksDetails';
 
@@ -10,6 +13,9 @@ export interface TasksDetailsState {
   loaded: boolean; // has the TasksDetails list been loaded
   loading: boolean; // is the TasksDetails list currently being loaded
   error?: string | null; // last known error (if any)
+  performanceInsightsByKey: Record<string, TaskPerformanceInsightsData>;
+  loadingPerformanceInsights: boolean;
+  errorPerformanceInsights?: string | null;
 }
 
 export interface TasksDetailsPartialState {
@@ -71,6 +77,9 @@ export const tasksDetailsInitialState: TasksDetailsState = {
   loaded: false,
   loading: false,
   error: null,
+  performanceInsightsByKey: {},
+  loadingPerformanceInsights: false,
+  errorPerformanceInsights: null,
 };
 
 const reducer = createReducer(
@@ -122,6 +131,34 @@ const reducer = createReducer(
       loading: false,
       loaded: true,
       error: null,
+    }),
+  ),
+  on(
+    TasksDetailsActions.loadTaskPerformanceInsightsInit,
+    (state): TasksDetailsState => ({
+      ...state,
+      loadingPerformanceInsights: true,
+      errorPerformanceInsights: null,
+    }),
+  ),
+  on(
+    TasksDetailsActions.loadTaskPerformanceInsightsSuccess,
+    (state, { key, insights }): TasksDetailsState => ({
+      ...state,
+      performanceInsightsByKey: {
+        ...state.performanceInsightsByKey,
+        [key]: insights,
+      },
+      loadingPerformanceInsights: false,
+      errorPerformanceInsights: null,
+    }),
+  ),
+  on(
+    TasksDetailsActions.loadTaskPerformanceInsightsError,
+    (state, { error }): TasksDetailsState => ({
+      ...state,
+      loadingPerformanceInsights: false,
+      errorPerformanceInsights: error,
     }),
   ),
 );

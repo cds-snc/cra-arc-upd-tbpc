@@ -59,6 +59,7 @@ import { ApexSparkLineComponent } from './apex-spark-line/apex-spark-line.compon
 import { ApexScoreComponent } from './apex-score/apex-score.component';
 import { ZoneMapComponent } from './zone-map/zone-map.component';
 import { TaskStatusComponent } from './task-status/task-status.component';
+import { AiInsightsComponent } from './ai-insights/ai-insights.component';
 import { FilterTableComponent } from './filter-table/filter-table.component';
 import { FilterTableSelectionComponent } from './filter-table-selection/filter-table-selection.component';
 import { CalendarComponent } from './calendar/calendar.component';
@@ -140,6 +141,7 @@ import { TaskSuccessObjectiveStatusComponent } from './task-success-objective-st
     ApexScoreComponent,
     ZoneMapComponent,
     TaskStatusComponent,
+    AiInsightsComponent,
     FilterTableComponent,
     FilterTableSelectionComponent,
     CalendarComponent,
@@ -200,6 +202,7 @@ import { TaskSuccessObjectiveStatusComponent } from './task-success-objective-st
     ApexScoreComponent,
     ZoneMapComponent,
     TaskStatusComponent,
+    AiInsightsComponent,
     FilterTableComponent,
     FilterTableSelectionComponent,
     CheckboxComponent,
