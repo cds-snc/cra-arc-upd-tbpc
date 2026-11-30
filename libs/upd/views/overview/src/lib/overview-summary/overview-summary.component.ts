@@ -328,7 +328,7 @@ export class OverviewSummaryComponent implements OnInit {
           pipe: 'percent',
           group: 'tab-taskperformance',
           tooltip: 'rps-tooltip',
-          hide: true,
+          hide: false,
         },
         {
           field: 'performance_score_percent_change',
