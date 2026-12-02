@@ -77,25 +77,42 @@ export class FeedbackService {
 
     const url = new URL(`${process.env.FEEDBACK_API_HOST}/api/problems`);
 
+    // The URL filter for the feedback API no longer uses regex, so split the request by each filter segment
+    const urlFilter =
+      '/en/revenue-agency|/fr/agence-revenu|/en/services/taxes|/fr/services/impots';
+
+    const allFilterResults: FeedbackApiRecord[][] = [];
+
     const params = {
       [startDateProperty]: start.format('YYYY-MM-DD'),
       [endDateProperty]: dayjs.utc(end).format('YYYY-MM-DD'),
-      url: '/en/revenue-agency|/fr/agence-revenu|/en/services/taxes|/fr/services/impots',
-    };
-
-    url.search = new URLSearchParams(params).toString();
-
-    this.logger.log(
-      `Fetching feedback data for date range: ${params[startDateProperty]} - ${params[endDateProperty]}`,
-    );
+    } as Record<typeof startDateProperty | typeof endDateProperty, string>;
 
     const headers = {
       Authorization: `Bearer ${await this.getFeedbackAuthToken()}`,
     };
 
-    const results = await fetch(url, {
-      headers,
-    }).then(async (res) => res.json() as Promise<FeedbackApiRecord[]>);
+    for (const filter of urlFilter.split('|')) {
+      const filterParams = { ...params, url: filter };
+      url.search = new URLSearchParams(filterParams).toString();
+
+      this.logger.log(
+        `Fetching feedback data for date range: ${filterParams[startDateProperty]} - ${filterParams[endDateProperty]} with filter: ${filter}`,
+      );
+
+      const filterResults = await fetch(url, {
+        headers,
+      }).then(async (res) => res.json() as Promise<FeedbackApiRecord[]>);
+
+      allFilterResults.push(filterResults);
+    }
+
+    const results = allFilterResults
+      .flat()
+      .toSorted(
+        (a, b) =>
+          new Date(a.problemDate).getTime() - new Date(b.problemDate).getTime(),
+      );
 
     this.logger.log(`${results.length} total new Feedback records`);
 
