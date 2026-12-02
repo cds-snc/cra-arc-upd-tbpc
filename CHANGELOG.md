@@ -1,5 +1,17 @@
 # Changelog
 
+## [4.4.6](https://github.com/cds-snc/cra-arc-upd-tbpc/compare/v4.4.5...v4.4.6) (2026-12-02)
+
+
+### Features
+
+* Add bun script for getting en/fr HTML comparisons ([4cf3ab9](https://github.com/cds-snc/cra-arc-upd-tbpc/commit/4cf3ab99a119c9d774b80a17fbcdfc2e82f9e0ef))
+
+
+### Bug Fixes
+
+* Update feedback API requests to use string literal url filters ([652a396](https://github.com/cds-snc/cra-arc-upd-tbpc/commit/652a396b98f9c4e4b488329545d96ea61eb518ac))
+
 ## [4.4.5](https://github.com/cds-snc/cra-arc-upd-tbpc/compare/v4.4.4...v4.4.5) (2026-10-21)
 
 
