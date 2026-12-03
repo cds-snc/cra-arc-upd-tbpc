@@ -222,7 +222,6 @@ export type TaskPerformanceInsightsInput = {
   googleSearch: {
     clicks: TaskPerformanceMetricChange;
     impressions: TaskPerformanceMetricChange;
-    ctr: TaskPerformanceMetricChange;
     averagePosition: TaskPerformanceMetricChange;
   };
   callsByEnquiryLine: { enquiryLine: string; calls: number }[];
@@ -272,8 +271,13 @@ export type TaskPerformanceInsightsInput = {
     term: string;
     clicks: number;
     impressions: number;
-    ctr: number;
     position: number;
+  }[];
+  topFeedbackWords: {
+    language: 'en' | 'fr';
+    word: string;
+    wordOccurrences: number;
+    commentOccurrences: number;
   }[];
 };
 

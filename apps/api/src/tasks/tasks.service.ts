@@ -73,6 +73,10 @@ const INSIGHTS_TOP_PAGES_LIMIT = 10;
 const INSIGHTS_TOP_SEARCH_TERMS_LIMIT = 25;
 const INSIGHTS_TOP_CALL_DRIVERS_LIMIT = 15;
 const INSIGHTS_DAILY_METRICS_LIMIT = 31;
+const INSIGHTS_TOP_FEEDBACK_WORDS_LIMIT = 25;
+// A word used in only a handful of comments can carry a name or other personal
+// detail, so the payload keeps a higher floor than the feedback service's own.
+const INSIGHTS_FEEDBACK_WORD_MIN_COMMENTS = 3;
 
 const tmfCacheKey = (
   dateRangeString: string,
@@ -645,6 +649,26 @@ function buildTaskPerformanceInsightsInput(
       ? (details.performanceScoreDifference ?? null)
       : null;
 
+  const topFeedbackWords = (['en', 'fr'] as const).flatMap((wordLanguage) =>
+    [...(details.commentsAndWords?.[wordLanguage]?.words ?? [])]
+      .filter(
+        ({ comment_occurrences }) =>
+          comment_occurrences >= INSIGHTS_FEEDBACK_WORD_MIN_COMMENTS,
+      )
+      .sort(
+        (a, b) =>
+          b.comment_occurrences - a.comment_occurrences ||
+          b.word_occurrences - a.word_occurrences,
+      )
+      .slice(0, INSIGHTS_TOP_FEEDBACK_WORDS_LIMIT)
+      .map(({ word, word_occurrences, comment_occurrences }) => ({
+        language: wordLanguage,
+        word,
+        wordOccurrences: word_occurrences,
+        commentOccurrences: comment_occurrences,
+      })),
+  );
+
   const pages = details.visitsByPage ?? [];
   const topPages = uniqBy(
     ({ url }) => url,
@@ -789,11 +813,6 @@ function buildTaskPerformanceInsightsInput(
         details.comparisonDateRangeData?.gscTotalImpressions,
         details.gscTotalImpressionsPercentChange,
       ),
-      ctr: metricChange(
-        details.gscTotalCtr,
-        details.comparisonDateRangeData?.gscTotalCtr,
-        details.gscTotalCtrPercentChange,
-      ),
       averagePosition: metricChange(
         details.gscTotalPosition,
         details.comparisonDateRangeData?.gscTotalPosition,
@@ -858,8 +877,8 @@ function buildTaskPerformanceInsightsInput(
         term: term.term,
         clicks: term.clicks,
         impressions: term.impressions,
-        ctr: term.ctr,
         position: term.position,
       })),
+    topFeedbackWords,
   };
 }
