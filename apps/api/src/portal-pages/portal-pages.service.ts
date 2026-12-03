@@ -22,7 +22,7 @@ export class PortalPagesService {
   ) {}
 
   async getHomeData(dateRange: string) {
-    const cacheKey = `getPagesHomeData-${dateRange}`;
+    const cacheKey = `getPortalPagesHomeData-${dateRange}`;
 
     const cachedData = await this.cacheManager.get<string>(cacheKey).then(
       async (cachedData) =>
@@ -83,7 +83,7 @@ export class PortalPagesService {
   }
 
   async getDetails(id: string, dateRange: string, comparisonDateRange: string) {
-    const cacheKey = `getPageDetails-${id}-${dateRange}-${comparisonDateRange}`;
+    const cacheKey = `getPortalPageDetails-${id}-${dateRange}-${comparisonDateRange}`;
     const cachedData =
       await this.cacheManager.get<PortalPageDetailsData>(cacheKey);
 
