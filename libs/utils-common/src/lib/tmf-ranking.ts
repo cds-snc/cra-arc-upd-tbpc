@@ -1,10 +1,4 @@
 import { isNullish } from './utils-common';
-export type TaskStatus =
-  | 'On track'
-  | 'Watch'
-  | 'Action required'
-  | 'Pending'
-  | 'Unscored';
 
 const METRIC_KEYS = ['visits', 'calls', 'dyf_total', 'survey'] as const;
 export const HIGH_DEMAND_METRIC_KEYS = ['visits', 'calls', 'dyf_no'] as const;
@@ -271,6 +265,16 @@ export function addTmfScoresToTasks<T extends TaskRankingParams>(
       tmf_rank: i + 1,
     }));
 }
+
+export const taskStatusCategories = [
+  'On track',
+  'Watch',
+  'Action required',
+  'Pending',
+  'Unscored',
+] as const;
+
+export type TaskStatus = (typeof taskStatusCategories)[number];
 
 export function getTaskStatus(
   rps?: number | null,
