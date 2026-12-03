@@ -1,122 +1,124 @@
-<upd-card [title]="'ai-insights-title'">
-  <div class="d-flex flex-column gap-3">
-    <div
-      class="d-flex flex-wrap align-items-center justify-content-between gap-2"
-    >
-      <p class="mb-0 text-muted">
-        {{ 'ai-insights-description' | translate }}
+<div class="d-flex flex-column gap-3">
+  <h6 class="text-uppercase fw-bold text-secondary border-bottom pb-2 mb-0">
+    {{ 'ai-insights-title' | translate }}
+  </h6>
 
-        @if (dateRangeLabel()) {
-          <strong>{{ dateRangeLabel() }}</strong>
-        }
+  <div
+    class="d-flex flex-wrap align-items-center justify-content-between gap-2"
+  >
+    <p class="mb-0 text-muted">
+      {{ 'ai-insights-description' | translate }}
 
-        @if (comparisonDateRangeLabel()) {
-          {{ 'compared_to' | translate }}
-
-          <strong>{{ comparisonDateRangeLabel() }}</strong>
-        }
-      </p>
-
-      @if (!report()) {
-        <button
-          class="btn btn-outline-primary text-nowrap"
-          type="button"
-          [disabled]="loading()"
-          (click)="generate.emit()"
-        >
-          <span class="material-icons" aria-hidden="true">auto_awesome</span>
-
-          {{ 'ai-insights-generate' | translate }}
-        </button>
+      @if (dateRangeLabel()) {
+        <strong>{{ dateRangeLabel() }}</strong>
       }
-    </div>
 
-    @if (loading()) {
-      <div class="text-center my-2">
-        <i class="pi pi-spin pi-spinner" style="font-size: 1.5rem"></i>
+      @if (comparisonDateRangeLabel()) {
+        {{ 'compared_to' | translate }}
 
-        <p class="mt-2 mb-0">{{ 'ai-insights-loading' | translate }}</p>
-      </div>
-    } @else if (error()) {
-      <div class="alert alert-danger mb-0" role="alert">
-        <i class="pi pi-exclamation-triangle"></i>
+        <strong>{{ comparisonDateRangeLabel() }}</strong>
+      }
+    </p>
 
-        {{ 'ai-insights-error' | translate }}
-      </div>
-    } @else if (report(); as data) {
-      <upd-accordion [title]="'ai-insights-report'" [expanded]="true">
-        <div>
-          <p class="mb-2">
-            <strong>{{ data.verdict }}</strong>
-          </p>
+    @if (!report()) {
+      <button
+        class="btn btn-outline-primary text-nowrap"
+        type="button"
+        [disabled]="loading()"
+        (click)="generate.emit()"
+      >
+        <span class="material-icons" aria-hidden="true">auto_awesome</span>
 
-          @if (data.missingScoreMetrics.length) {
-            <p class="mb-0 text-muted">
-              {{ 'ai-insights-missing-metrics' | translate }}:
-              {{ data.missingScoreMetrics.join(', ') }}
-            </p>
-          } @else {
-            <p class="mb-0 text-muted">
-              {{ 'ai-insights-metrics-complete' | translate }}
-            </p>
-          }
-        </div>
-
-        @for (insight of data.insights; track insight.finding) {
-          <div class="border-top pt-3">
-            <div
-              class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2"
-            >
-              <strong>{{ insight.finding }}</strong>
-
-              <span
-                class="badge text-nowrap"
-                [ngClass]="priorityClasses[insight.priority]"
-              >
-                {{ 'ai-insights-priority-' + insight.priority | translate }}
-              </span>
-            </div>
-
-            @if (insight.evidence.length) {
-              <div class="text-muted">
-                {{ 'ai-insights-evidence' | translate }}
-              </div>
-
-              <ul class="mb-2">
-                @for (evidence of insight.evidence; track evidence) {
-                  <li>{{ evidence }}</li>
-                }
-              </ul>
-            }
-
-            @if (insight.recommendation) {
-              <div class="text-muted">
-                {{ 'ai-insights-recommendation' | translate }}
-              </div>
-
-              <p class="mb-0">{{ insight.recommendation }}</p>
-            }
-          </div>
-        }
-
-        @if (data.limitations.length) {
-          <div class="border-top pt-3">
-            <div class="text-muted">
-              {{ 'ai-insights-limitations' | translate }}
-            </div>
-
-            <ul class="mb-0">
-              @for (limitation of data.limitations; track limitation) {
-                <li>{{ limitation }}</li>
-              }
-            </ul>
-          </div>
-        }
-
-        <p class="mb-0 text-muted fst-italic">
-          {{ 'ai-insights-disclaimer' | translate }}
-        </p>
-      </upd-accordion>
+        {{ 'ai-insights-generate' | translate }}
+      </button>
     }
   </div>
-</upd-card>
+
+  @if (loading()) {
+    <div class="text-center my-2">
+      <i class="pi pi-spin pi-spinner" style="font-size: 1.5rem"></i>
+
+      <p class="mt-2 mb-0">{{ 'ai-insights-loading' | translate }}</p>
+    </div>
+  } @else if (error()) {
+    <div class="alert alert-danger mb-0" role="alert">
+      <i class="pi pi-exclamation-triangle"></i>
+
+      {{ 'ai-insights-error' | translate }}
+    </div>
+  } @else if (report(); as data) {
+    <upd-accordion [title]="'ai-insights-report'" [expanded]="true">
+      <div>
+        <p class="mb-2">
+          <strong>{{ data.verdict }}</strong>
+        </p>
+
+        @if (data.missingScoreMetrics.length) {
+          <p class="mb-0 text-muted">
+            {{ 'ai-insights-missing-metrics' | translate }}:
+            {{ data.missingScoreMetrics.join(', ') }}
+          </p>
+        } @else {
+          <p class="mb-0 text-muted">
+            {{ 'ai-insights-metrics-complete' | translate }}
+          </p>
+        }
+      </div>
+
+      @for (insight of data.insights; track insight.finding) {
+        <div class="border-top pt-3">
+          <div
+            class="d-flex flex-wrap align-items-start justify-content-between gap-2 mb-2"
+          >
+            <strong>{{ insight.finding }}</strong>
+
+            <span
+              class="badge text-nowrap"
+              [ngClass]="priorityClasses[insight.priority]"
+            >
+              {{ 'ai-insights-priority-' + insight.priority | translate }}
+            </span>
+          </div>
+
+          @if (insight.evidence.length) {
+            <div class="text-muted">
+              {{ 'ai-insights-evidence' | translate }}
+            </div>
+
+            <ul class="mb-2">
+              @for (evidence of insight.evidence; track evidence) {
+                <li>{{ evidence }}</li>
+              }
+            </ul>
+          }
+
+          @if (insight.recommendation) {
+            <div class="text-muted">
+              {{ 'ai-insights-recommendation' | translate }}
+            </div>
+
+            <p class="mb-0">{{ insight.recommendation }}</p>
+          }
+        </div>
+      }
+
+      @if (data.limitations.length) {
+        <div class="border-top pt-3">
+          <div class="text-muted">
+            {{ 'ai-insights-limitations' | translate }}
+          </div>
+
+          <ul class="mb-0">
+            @for (limitation of data.limitations; track limitation) {
+              <li>{{ limitation }}</li>
+            }
+          </ul>
+        </div>
+      }
+
+      <p class="mb-0 text-muted fst-italic">
+        {{ 'ai-insights-disclaimer' | translate }}
+      </p>
+    </upd-accordion>
+  }
+</div>

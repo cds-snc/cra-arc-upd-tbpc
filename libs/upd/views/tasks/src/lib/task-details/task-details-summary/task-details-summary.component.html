@@ -10,29 +10,23 @@
     [tmfTotalTasks]="(perfTotalTasks$ | async) || 0"
     [calls]="(callPerVisits$ | async) || 0"
     [feedback]="(currentKpiFeedback$ | async) || 0"
-    [survey]="(currentSurvey$ | async)"
+    [survey]="currentSurvey$ | async"
     [surveyCompleted]="(surveyCompleted$ | async) || 0"
     [surveyTotal]="(survey$ | async) || 0"
     [visitsVolume]="(visits$ | async) || 0"
     [callsVolume]="(currentCallVolume$ | async) || 0"
     [feedbackVolume]="(dyfNo$ | async) || 0"
     [highDemandMetrics]="(highDemandMetrics$ | async) || []"
-  ></upd-task-status>
-</div>
-
-<div class="container-fluid my-4 gx-0">
-  <div class="row">
-    <div class="col">
-      <upd-ai-insights
-        [report]="performanceInsights$ | async"
-        [loading]="(performanceInsightsLoading$ | async) || false"
-        [error]="!!(performanceInsightsError$ | async)"
-        [dateRangeLabel]="(dateRangeLabel$ | async) || ''"
-        [comparisonDateRangeLabel]="(comparisonDateRangeLabel$ | async) || ''"
-        (generate)="generatePerformanceInsights()"
-      ></upd-ai-insights>
-    </div>
-  </div>
+  >
+    <upd-ai-insights
+      [report]="performanceInsights$ | async"
+      [loading]="(performanceInsightsLoading$ | async) || false"
+      [error]="!!(performanceInsightsError$ | async)"
+      [dateRangeLabel]="(dateRangeLabel$ | async) || ''"
+      [comparisonDateRangeLabel]="(comparisonDateRangeLabel$ | async) || ''"
+      (generate)="generatePerformanceInsights()"
+    ></upd-ai-insights>
+  </upd-task-status>
 </div>
 
 <div class="container-fluid my-4 gx-0">
