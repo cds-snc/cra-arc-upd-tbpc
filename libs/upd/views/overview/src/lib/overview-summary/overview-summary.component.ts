@@ -4,6 +4,7 @@ import {
   inject,
   OnInit,
 } from '@angular/core';
+import { combineLatest } from 'rxjs';
 import {
   searchKpiObjectiveCriteria,
   uxTestsKpiObjectiveCriteria,
@@ -12,24 +13,15 @@ import {
 import { I18nFacade } from '@dua-upd/upd/state';
 import { EN_CA, type LocaleId } from '@dua-upd/upd/i18n';
 import type { ColumnConfig } from '@dua-upd/types-common';
+import { taskStatusCategories, type UnwrapSignal } from '@dua-upd/utils-common';
 import { OverviewFacade } from '../+state/overview/overview.facade';
-import { combineLatest } from 'rxjs';
-import type { UnwrapSignal } from '@dua-upd/utils-common/types';
-
-const taskStatusCategories = [
-  'On track',
-  'Watch',
-  'Action required',
-  'Pending',
-  'Unscored',
-] as const;
 
 @Component({
-    selector: 'upd-overview-summary',
-    templateUrl: './overview-summary.component.html',
-    styleUrls: ['./overview-summary.component.css'],
-    changeDetection: ChangeDetectionStrategy.OnPush,
-    standalone: false
+  selector: 'upd-overview-summary',
+  templateUrl: './overview-summary.component.html',
+  styleUrls: ['./overview-summary.component.css'],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  standalone: false,
 })
 export class OverviewSummaryComponent implements OnInit {
   private overviewService = inject(OverviewFacade);
@@ -68,14 +60,17 @@ export class OverviewSummaryComponent implements OnInit {
   improvedKpiSuccessRateDifference$ =
     this.overviewService.improvedKpiSuccessRateDifference$;
 
-  improvedKpiSuccessRateDifferencePoints$ = this.overviewService.improvedKpiSuccessRateDifferencePoints$;
-  improvedKpiSuccessRateDifferencePointsRounded$ = this.overviewService.improvedKpiSuccessRateDifferencePointsRounded$;
+  improvedKpiSuccessRateDifferencePoints$ =
+    this.overviewService.improvedKpiSuccessRateDifferencePoints$;
+  improvedKpiSuccessRateDifferencePointsRounded$ =
+    this.overviewService.improvedKpiSuccessRateDifferencePointsRounded$;
 
   improvedKpiSuccessRateValidation$ =
     this.overviewService.improvedKpiSuccessRateValidation$;
 
-  improvedKpiSuccessRateBaseline$ = this.overviewService.improvedKpiSuccessRateBaseline$;
-  
+  improvedKpiSuccessRateBaseline$ =
+    this.overviewService.improvedKpiSuccessRateBaseline$;
+
   improvedKpi$ = this.overviewService.improvedKpi$;
   improvedKpiUniqueTasks$ = this.overviewService.improvedKpiUniqueTasks$;
 
@@ -98,6 +93,7 @@ export class OverviewSummaryComponent implements OnInit {
 
   callPerVisits$ = this.overviewService.callPerVisits$;
   callComparisonPerVisits$ = this.overviewService.callComparisonPerVisits$;
+  
   apexCallPercentChange$ = this.overviewService.apexCallPercentChange$;
   apexCallDifference$ = this.overviewService.apexCallDifference$;
 
@@ -133,7 +129,8 @@ export class OverviewSummaryComponent implements OnInit {
 
   topTasksTable = this.overviewService.topTasksTable;
 
-  topTasksTableCols: ColumnConfig<UnwrapSignal<typeof this.topTasksTable>>[] = [];
+  topTasksTableCols: ColumnConfig<UnwrapSignal<typeof this.topTasksTable>>[] =
+    [];
 
   dyfTableCols: ColumnConfig<{
     name: string;
@@ -288,7 +285,6 @@ export class OverviewSummaryComponent implements OnInit {
         },
       ];
 
-
       this.topTasksTableCols = [
         {
           field: 'tmf_rank',
@@ -300,9 +296,9 @@ export class OverviewSummaryComponent implements OnInit {
           field: 'title',
           header: 'task',
           type: 'link',
-          typeParams: { 
-            preLink: '/' + this.langLink + '/tasks', 
-            link: '_id' 
+          typeParams: {
+            preLink: '/' + this.langLink + '/tasks',
+            link: '_id',
           },
           translate: true,
         },

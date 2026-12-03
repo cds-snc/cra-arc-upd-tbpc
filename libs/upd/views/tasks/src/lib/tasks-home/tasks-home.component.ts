@@ -1,16 +1,11 @@
 import { Component, inject, OnInit } from '@angular/core';
 import { map } from 'rxjs';
 import type { ColumnConfig } from '@dua-upd/types-common';
-import type { UnwrapObservable } from '@dua-upd/utils-common';
+import {
+  taskStatusCategories,
+  type UnwrapObservable,
+} from '@dua-upd/utils-common';
 import { TasksHomeFacade } from './+state/tasks-home.facade';
-
-const taskStatusCategories = [
-  'On track',
-  'Watch',
-  'Action required',
-  'Pending',
-  'Unscored',
-] as const;
 
 @Component({
   selector: 'upd-tasks-home',
