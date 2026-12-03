@@ -167,16 +167,25 @@ export type TaskPerformanceInsightsAnalysis = Omit<
   'missingScoreMetrics'
 >;
 
+export type TaskInsightsLanguage = 'en' | 'fr';
+
+export type TaskInsightsLocalizedText = Record<TaskInsightsLanguage, string>;
+
+export type TaskPerformanceInsightsAnalysisByLanguage = Record<
+  TaskInsightsLanguage,
+  TaskPerformanceInsightsAnalysis
+>;
+
 export type TaskPerformanceScoreComponent = {
   key: 'calls' | 'feedback' | 'survey';
-  name: string;
+  name: TaskInsightsLocalizedText;
   value: number | null;
   previousValue: number | null;
   percentChange: number | null;
   weight: number;
   included: boolean;
   higherIsBetter: boolean;
-  detail: string;
+  detail: TaskInsightsLocalizedText;
 };
 
 export type TaskPerformanceMetricChange = {
@@ -186,7 +195,6 @@ export type TaskPerformanceMetricChange = {
 };
 
 export type TaskPerformanceInsightsInput = {
-  language: 'en' | 'fr';
   taskTitle: string;
   program: string;
   service: string;
@@ -274,7 +282,7 @@ export type TaskPerformanceInsightsInput = {
     position: number;
   }[];
   topFeedbackWords: {
-    language: 'en' | 'fr';
+    language: TaskInsightsLanguage;
     word: string;
     wordOccurrences: number;
     commentOccurrences: number;
@@ -285,7 +293,7 @@ export type TaskPerformanceInsightsRequest = {
   id: string;
   dateRange: string;
   comparisonDateRange: string;
-  language: 'en' | 'fr';
+  language: TaskInsightsLanguage;
 };
 
 export interface OverviewAggregatedData {
@@ -723,7 +731,12 @@ export type PageStatus = 'Live' | '404' | 'Redirected';
 export type ArchivedStatus = 'Archived' | 'Not archived';
 
 // export type PageArchivedStatus = PageStatus | ArchivedStatus;
-export type PageArchivedStatus = 'Live' | '404' | 'Redirected' | 'Archived' | 'Not archived';
+export type PageArchivedStatus =
+  | 'Live'
+  | '404'
+  | 'Redirected'
+  | 'Archived'
+  | 'Not archived';
 
 export type ProjectType = 'COPS' | 'WOS_COPS';
 

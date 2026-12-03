@@ -4,6 +4,7 @@ import type {
   TaskInsightLevel,
   TaskPerformanceInsight,
   TaskPerformanceInsightsAnalysis,
+  TaskPerformanceInsightsAnalysisByLanguage,
   TaskPerformanceInsightsInput,
 } from '@dua-upd/types-common';
 import { Retry } from '@dua-upd/utils-common';
@@ -40,11 +41,11 @@ export class OpenRouterService {
   @Retry(1, 1000)
   async getTaskPerformanceInsights(
     taskData: TaskPerformanceInsightsInput,
-  ): Promise<TaskPerformanceInsightsAnalysis> {
+  ): Promise<TaskPerformanceInsightsAnalysisByLanguage> {
     const content = await this.client.createCompletion([
       {
         role: 'system',
-        content: taskPerformanceInsightsPrompt(taskData.language),
+        content: taskPerformanceInsightsPrompt(),
       },
       {
         role: 'user',
@@ -56,7 +57,7 @@ export class OpenRouterService {
   }
 }
 
-function taskPerformanceInsightsPrompt(language: 'en' | 'fr'): string {
+function taskPerformanceInsightsPrompt(): string {
   return [
     'You are a performance analyst helping Government of Canada content strategists improve how tasks perform on Canada.ca.',
     '',
@@ -65,10 +66,12 @@ function taskPerformanceInsightsPrompt(language: 'en' | 'fr'): string {
     '- key "calls": calls per 100 visits, where lower is better.',
     '- key "feedback": negative feedback per 1000 visits, where lower is better.',
     '- key "survey": survey success rate, where higher is better.',
+    'The survey component value and previousValue are fractions between 0 and 1, like the score itself, so 0.754 means 75.4%. Always write that component as a percentage, never as the bare fraction.',
+    'The calls and feedback component values are rates per 100 and per 1000 visits, not fractions, so never turn those into percentages.',
     'A component with "included": false has no data for this period and is left out of the score, and its weight is 0. At least two of the three are required, otherwise there is no score at all.',
     'Take each weight from the data rather than from any assumption: the weights given are the ones that apply to this task, already shared out across the included components so that they add up to 1. Never describe an excluded component as leaving a share of the score unmeasured.',
     'Each component carries a "higherIsBetter" flag. Trust that flag over any assumption of your own.',
-    'The name and detail of each component are already written in the output language. Name a metric with those, and never quote the key.',
+    'The name and detail of each component are given in both English and French. Name a metric with the string for the language you are writing in, and never quote the key.',
     'Each component also carries previousValue and percentChange. Use them to say which component moved the score, rather than only that the score moved.',
     "historicalAverage is this task's own long-run average. seasonalAverage is its average for this time of year. Compare against both before calling a change unusual, because many tasks follow a tax-season cycle.",
     'performanceScoreChangeInPoints is null when the previous period had no score to compare against. Treat null as "no comparable previous period", never as zero change, and do not describe the score as having risen or fallen in that case.',
@@ -110,10 +113,15 @@ function taskPerformanceInsightsPrompt(language: 'en' | 'fr'): string {
     '- Name a specific page from topPages whenever the evidence supports it.',
     '- If the evidence does not support a recommendation, set recommendation to null and explain why in limitations.',
     '- If there is too little data for a finding, return fewer insights rather than weaker ones.',
-    `- Write all text in ${language === 'fr' ? 'French' : 'English'}.`,
+    '',
+    'LANGUAGES',
+    'Produce the same analysis twice, once in English under "en" and once in French under "fr".',
+    'Both versions must rest on the same findings, the same evidence and the same numbers, in the same order, with the same priorities. The French version is the English one written for a French reader, not a second opinion.',
+    'Write idiomatic French rather than a literal translation, and use French number formatting: a comma for the decimal mark and a non-breaking space for thousands.',
+    'Quoted data that exists only in one language, such as a search term or a feedback word, stays in its original language in both versions.',
     '',
     'Respond with ONLY a JSON object, no other text, in exactly this shape:',
-    '{"verdict":"string","insights":[{"finding":"string","evidence":["string"],"recommendation":"string or null","priority":"high|medium|low"}],"limitations":["string"]}',
+    '{"en":{"verdict":"string","insights":[{"finding":"string","evidence":["string"],"recommendation":"string or null","priority":"high|medium|low"}],"limitations":["string"]},"fr":{"verdict":"string","insights":[{"finding":"string","evidence":["string"],"recommendation":"string or null","priority":"high|medium|low"}],"limitations":["string"]}}',
   ].join('\n');
 }
 
@@ -162,9 +170,23 @@ function toInsights(value: unknown): TaskPerformanceInsight[] {
   }, []);
 }
 
+function toAnalysis(value: unknown): TaskPerformanceInsightsAnalysis {
+  const record =
+    typeof value === 'object' && value !== null
+      ? (value as Record<string, unknown>)
+      : {};
+  const verdict = record['verdict'];
+
+  return {
+    verdict: typeof verdict === 'string' ? verdict : '',
+    insights: toInsights(record['insights']),
+    limitations: toStringArray(record['limitations']),
+  };
+}
+
 function parseTaskPerformanceInsights(
   content: string,
-): TaskPerformanceInsightsAnalysis {
+): TaskPerformanceInsightsAnalysisByLanguage {
   const jsonMatch = content.match(/\{[\s\S]*\}/);
 
   if (!jsonMatch) {
@@ -184,13 +206,18 @@ function parseTaskPerformanceInsights(
   }
 
   const record = parsed as Record<string, unknown>;
-  const verdict = record['verdict'];
-
-  return {
-    verdict: typeof verdict === 'string' ? verdict : '',
-    insights: toInsights(record['insights']),
-    limitations: toStringArray(record['limitations']),
+  const byLanguage = {
+    en: toAnalysis(record['en']),
+    fr: toAnalysis(record['fr']),
   };
+
+  if (!byLanguage.en.verdict || !byLanguage.fr.verdict) {
+    throw new Error(
+      'OpenRouter did not return a task insights analysis in both languages.',
+    );
+  }
+
+  return byLanguage;
 }
 
 function parseHighlights(content: string): string[] {
@@ -201,7 +228,9 @@ function parseHighlights(content: string): string[] {
       const parsed = JSON.parse(jsonMatch[0]);
 
       if (Array.isArray(parsed)) {
-        return parsed.filter((item): item is string => typeof item === 'string');
+        return parsed.filter(
+          (item): item is string => typeof item === 'string',
+        );
       }
     } catch {
       // fall through to line-based parsing

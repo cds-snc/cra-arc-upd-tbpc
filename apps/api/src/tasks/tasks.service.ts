@@ -6,6 +6,7 @@ import { DbService } from '@dua-upd/db';
 import type {
   ApiParams,
   IReports,
+  TaskInsightsLanguage,
   TaskDetailsData,
   TaskPerformanceInsightsData,
   TaskPerformanceMetricChange,
@@ -68,6 +69,11 @@ const taskPerformanceInsightsCacheKey = (
   params: TaskPerformanceInsightsRequest,
 ) =>
   `getTaskPerformanceInsights-${params.id}-${params.dateRange}-${params.comparisonDateRange}-${params.language}`;
+
+const insightsLanguages = [
+  'en',
+  'fr',
+] as const satisfies readonly TaskInsightsLanguage[];
 
 const INSIGHTS_TOP_PAGES_LIMIT = 10;
 const INSIGHTS_TOP_SEARCH_TERMS_LIMIT = 25;
@@ -406,19 +412,34 @@ export class TasksService {
       comparisonDateRange: params.comparisonDateRange,
     });
 
-    const input = buildTaskPerformanceInsightsInput(details, params.language);
+    const input = buildTaskPerformanceInsightsInput(details);
 
-    const analysis =
+    const analysisByLanguage =
       await this.openRouterService.getTaskPerformanceInsights(input);
 
-    const insights: TaskPerformanceInsightsData = {
-      ...analysis,
-      missingScoreMetrics: missingScoreMetricNames(input.scoreComponents),
-    };
+    const insightsByLanguage = Object.fromEntries(
+      insightsLanguages.map((language) => [
+        language,
+        {
+          ...analysisByLanguage[language],
+          missingScoreMetrics: missingScoreMetricNames(
+            input.scoreComponents,
+            language,
+          ),
+        } satisfies TaskPerformanceInsightsData,
+      ]),
+    ) as Record<TaskInsightsLanguage, TaskPerformanceInsightsData>;
 
-    await this.cacheManager.set(cacheKey, insights);
+    await Promise.all(
+      insightsLanguages.map((language) =>
+        this.cacheManager.set(
+          taskPerformanceInsightsCacheKey({ ...params, language }),
+          insightsByLanguage[language],
+        ),
+      ),
+    );
 
-    return insights;
+    return insightsByLanguage[params.language];
   }
 
   async getTaskDetails(params: ApiParams): Promise<TaskDetailsData> {
@@ -534,46 +555,45 @@ export class TasksService {
 
 function missingScoreMetricNames(
   components: TaskPerformanceScoreComponent[],
+  language: TaskInsightsLanguage,
 ): string[] {
-  return components.filter(({ included }) => !included).map(({ name }) => name);
+  return components
+    .filter(({ included }) => !included)
+    .map(({ name }) => name[language]);
 }
 
-const insightsScoreComponentText = (language: 'en' | 'fr') =>
-  language === 'fr'
-    ? {
-        calls: {
-          name: 'Appels / 100 visites',
-          detail: (calls: number, visits: number) =>
-            `${calls} appels pour ${visits} visites`,
-        },
-        feedback: {
-          name: 'Commentaires négatifs / 1 000 visites',
-          detail: (negativeFeedback: number, visits: number) =>
-            `${negativeFeedback} réponses négatives pour ${visits} visites`,
-        },
-        survey: {
-          name: 'Sondage du GC sur la réussite des tâches',
-          detail: (completed: number, total: number) =>
-            `${completed} des ${total} répondants au sondage ont indiqué avoir accompli la tâche`,
-        },
-      }
-    : {
-        calls: {
-          name: 'Calls / 100 visits',
-          detail: (calls: number, visits: number) =>
-            `${calls} calls over ${visits} visits`,
-        },
-        feedback: {
-          name: 'Negative feedback / 1,000 visits',
-          detail: (negativeFeedback: number, visits: number) =>
-            `${negativeFeedback} negative responses over ${visits} visits`,
-        },
-        survey: {
-          name: 'GC task success survey',
-          detail: (completed: number, total: number) =>
-            `${completed} of ${total} survey respondents indicated they completed the task`,
-        },
-      };
+const insightsScoreComponentText = {
+  calls: {
+    name: {
+      en: 'Calls / 100 visits',
+      fr: 'Appels / 100 visites',
+    },
+    detail: (calls: number, visits: number) => ({
+      en: `${calls} calls over ${visits} visits`,
+      fr: `${calls} appels pour ${visits} visites`,
+    }),
+  },
+  feedback: {
+    name: {
+      en: 'Negative feedback / 1,000 visits',
+      fr: 'Commentaires négatifs / 1 000 visites',
+    },
+    detail: (negativeFeedback: number, visits: number) => ({
+      en: `${negativeFeedback} negative responses over ${visits} visits`,
+      fr: `${negativeFeedback} réponses négatives pour ${visits} visites`,
+    }),
+  },
+  survey: {
+    name: {
+      en: 'GC task success survey',
+      fr: 'Sondage du GC sur la réussite des tâches',
+    },
+    detail: (completed: number, total: number) => ({
+      en: `${completed} of ${total} survey respondents indicated they completed the task`,
+      fr: `${completed} des ${total} répondants au sondage ont indiqué avoir accompli la tâche`,
+    }),
+  },
+};
 
 const metricChange = (
   current: number | null | undefined,
@@ -621,7 +641,6 @@ const toDateOnly = (date: Date | string | null | undefined) =>
 
 function buildTaskPerformanceInsightsInput(
   details: TaskDetailsData,
-  language: 'en' | 'fr',
 ): TaskPerformanceInsightsInput {
   const visits = details.visits ?? 0;
   const callsPer100Visits = details.callsPer100Visits || 0;
@@ -642,14 +661,13 @@ function buildTaskPerformanceInsightsInput(
     negativeFeedbackPer1000Visits,
     details.dyfNoPer1000VisitsDifference,
   );
-  const componentText = insightsScoreComponentText(language);
   const performanceScore = details.performance_score ?? null;
   const changeInPoints =
     typeof details.performanceScorePercentChange === 'number'
       ? (details.performanceScoreDifference ?? null)
       : null;
 
-  const topFeedbackWords = (['en', 'fr'] as const).flatMap((wordLanguage) =>
+  const topFeedbackWords = insightsLanguages.flatMap((wordLanguage) =>
     [...(details.commentsAndWords?.[wordLanguage]?.words ?? [])]
       .filter(
         ({ comment_occurrences }) =>
@@ -683,7 +701,6 @@ function buildTaskPerformanceInsightsInput(
   );
 
   return {
-    language,
     taskTitle: details.title,
     program: details.program,
     service: details.service,
@@ -763,32 +780,35 @@ function buildTaskPerformanceInsightsInput(
     scoreComponents: withEffectiveWeights([
       {
         key: 'calls',
-        name: componentText.calls.name,
+        name: insightsScoreComponentText.calls.name,
         value: callsPer100Visits,
         previousValue: previousCallsPer100Visits,
         percentChange: details.callsPer100VisitsPercentChange ?? null,
         weight: 0.3,
         included: Boolean(callsPer100Visits),
         higherIsBetter: false,
-        detail: componentText.calls.detail(details.totalCalls ?? 0, visits),
+        detail: insightsScoreComponentText.calls.detail(
+          details.totalCalls ?? 0,
+          visits,
+        ),
       },
       {
         key: 'feedback',
-        name: componentText.feedback.name,
+        name: insightsScoreComponentText.feedback.name,
         value: negativeFeedbackPer1000Visits,
         previousValue: previousNegativeFeedbackPer1000Visits,
         percentChange: details.dyfNoPer1000VisitsPercentChange ?? null,
         weight: 0.4,
         included: Boolean(negativeFeedbackPer1000Visits),
         higherIsBetter: false,
-        detail: componentText.feedback.detail(
+        detail: insightsScoreComponentText.feedback.detail(
           details.dateRangeData?.dyfNo ?? 0,
           visits,
         ),
       },
       {
         key: 'survey',
-        name: componentText.survey.name,
+        name: insightsScoreComponentText.survey.name,
         value: surveySuccessRate,
         previousValue: previousSurveySuccessRate,
         percentChange: changeBetween(
@@ -799,7 +819,10 @@ function buildTaskPerformanceInsightsInput(
         included:
           surveySuccessRate !== null && Number.isFinite(surveySuccessRate),
         higherIsBetter: true,
-        detail: componentText.survey.detail(surveyCompleted, surveyTotal),
+        detail: insightsScoreComponentText.survey.detail(
+          surveyCompleted,
+          surveyTotal,
+        ),
       },
     ]),
     googleSearch: {
