@@ -80,39 +80,41 @@
             </span>
           </div>
 
-          @if (insight.evidence.length) {
-            <div class="text-muted">
-              {{ 'ai-insights-evidence' | translate }}
-            </div>
-
-            <ul class="mb-2">
-              @for (evidence of insight.evidence; track evidence) {
-                <li>{{ evidence }}</li>
-              }
-            </ul>
-          }
-
           @if (insight.recommendation) {
             <div class="text-muted">
               {{ 'ai-insights-recommendation' | translate }}
             </div>
 
-            <p class="mb-0">{{ insight.recommendation }}</p>
+            <p class="mb-2">{{ insight.recommendation }}</p>
+          }
+
+          @if (insight.evidence.length) {
+            <upd-accordion
+              [title]="'ai-insights-evidence'"
+              headerClass="small text-muted"
+            >
+              <ul class="mb-0">
+                @for (evidence of insight.evidence; track evidence) {
+                  <li>{{ evidence }}</li>
+                }
+              </ul>
+            </upd-accordion>
           }
         </div>
       }
 
       @if (data.limitations.length) {
         <div class="border-top pt-3">
-          <div class="text-muted">
-            {{ 'ai-insights-limitations' | translate }}
-          </div>
-
-          <ul class="mb-0">
-            @for (limitation of data.limitations; track limitation) {
-              <li>{{ limitation }}</li>
-            }
-          </ul>
+          <upd-accordion
+            [title]="'ai-insights-limitations'"
+            headerClass="small text-muted"
+          >
+            <ul class="mb-0">
+              @for (limitation of data.limitations; track limitation) {
+                <li>{{ limitation }}</li>
+              }
+            </ul>
+          </upd-accordion>
         </div>
       }
 
