@@ -5,7 +5,6 @@ import { concatLatestFrom } from '@ngrx/operators';
 import { catchError, EMPTY, mergeMap, map, of, filter } from 'rxjs';
 import { ApiService } from '@dua-upd/upd/services';
 import {
-  selectCurrentLang,
   selectDatePeriod,
   selectDateRanges,
   selectRoute,
@@ -25,7 +24,7 @@ import {
 import {
   selectTaskId,
   selectTaskPerformanceInsights,
-  selectTaskPerformanceInsightsKey,
+  selectTaskPerformanceInsightsKeyBase,
   selectTasksDetailsData,
 } from './tasks-details.selectors';
 import type { CommentsAndWordsByLang } from '@dua-upd/types-common';
@@ -125,19 +124,19 @@ export class TasksDetailsEffects {
       ofType(generateTaskPerformanceInsights),
       concatLatestFrom(() => [
         this.store.select(selectTasksDetailsData),
-        this.store.select(selectTaskPerformanceInsightsKey),
+        this.store.select(selectTaskPerformanceInsightsKeyBase),
         this.store.select(selectTaskPerformanceInsights),
-        this.store.select(selectCurrentLang),
       ]),
-      filter(([, data, key, insights]) => !!data?._id && !!key && !insights),
-      map(([, data, key, , lang]) =>
+      filter(
+        ([, data, keyBase, insights]) => !!data?._id && !!keyBase && !insights,
+      ),
+      map(([, data, keyBase]) =>
         loadTaskPerformanceInsightsInit({
-          key: key as string,
+          keyBase: keyBase as string,
           request: {
             id: data._id,
             dateRange: data.dateRange,
             comparisonDateRange: data.comparisonDateRange || '',
-            language: lang === 'fr-CA' ? 'fr' : 'en',
           },
         }),
       ),
@@ -147,10 +146,10 @@ export class TasksDetailsEffects {
   loadTaskPerformanceInsights$ = createEffect(() => {
     return this.actions$.pipe(
       ofType(loadTaskPerformanceInsightsInit),
-      mergeMap(({ key, request }) =>
+      mergeMap(({ keyBase, request }) =>
         this.api.getTaskPerformanceInsights(request).pipe(
           map((insights) =>
-            loadTaskPerformanceInsightsSuccess({ key, insights }),
+            loadTaskPerformanceInsightsSuccess({ keyBase, insights }),
           ),
           catchError(() =>
             of(

@@ -15,7 +15,7 @@ import type {
   ProjectsHomeData,
   TasksHomeData,
   TaskDetailsData,
-  TaskPerformanceInsightsData,
+  TaskPerformanceInsightsByLanguage,
   TaskPerformanceInsightsRequest,
   ProjectsDetailsData,
   ReportsData,
@@ -62,7 +62,7 @@ export class ApiService {
   }
 
   getTaskPerformanceInsights(request: TaskPerformanceInsightsRequest) {
-    return this.http.post<TaskPerformanceInsightsData>(
+    return this.http.post<TaskPerformanceInsightsByLanguage>(
       '/api/tasks/performance-insights',
       request,
     );

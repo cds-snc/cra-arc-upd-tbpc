@@ -8,6 +8,7 @@ import type {
   IReports,
   TaskInsightsLanguage,
   TaskDetailsData,
+  TaskPerformanceInsightsByLanguage,
   TaskPerformanceInsightsData,
   TaskPerformanceMetricChange,
   TaskPerformanceInsightsInput,
@@ -68,7 +69,7 @@ const tasksHomeCacheKey = (
 const taskPerformanceInsightsCacheKey = (
   params: TaskPerformanceInsightsRequest,
 ) =>
-  `getTaskPerformanceInsights-${params.id}-${params.dateRange}-${params.comparisonDateRange}-${params.language}`;
+  `getTaskPerformanceInsights-${params.id}-${params.dateRange}-${params.comparisonDateRange}`;
 
 const insightsLanguages = [
   'en',
@@ -384,7 +385,7 @@ export class TasksService {
 
   async getTaskPerformanceInsights(
     params: TaskPerformanceInsightsRequest,
-  ): Promise<TaskPerformanceInsightsData> {
+  ): Promise<TaskPerformanceInsightsByLanguage> {
     if (!params || !params.id) {
       throw Error(
         'Attempted to get Task performance insights from API but no id was provided.',
@@ -400,7 +401,7 @@ export class TasksService {
     const cacheKey = taskPerformanceInsightsCacheKey(params);
 
     const cachedData =
-      await this.cacheManager.get<TaskPerformanceInsightsData>(cacheKey);
+      await this.cacheManager.get<TaskPerformanceInsightsByLanguage>(cacheKey);
 
     if (cachedData) {
       return cachedData;
@@ -428,18 +429,11 @@ export class TasksService {
           ),
         } satisfies TaskPerformanceInsightsData,
       ]),
-    ) as Record<TaskInsightsLanguage, TaskPerformanceInsightsData>;
+    ) as TaskPerformanceInsightsByLanguage;
 
-    await Promise.all(
-      insightsLanguages.map((language) =>
-        this.cacheManager.set(
-          taskPerformanceInsightsCacheKey({ ...params, language }),
-          insightsByLanguage[language],
-        ),
-      ),
-    );
+    await this.cacheManager.set(cacheKey, insightsByLanguage);
 
-    return insightsByLanguage[params.language];
+    return insightsByLanguage;
   }
 
   async getTaskDetails(params: ApiParams): Promise<TaskDetailsData> {

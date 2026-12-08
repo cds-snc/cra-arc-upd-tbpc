@@ -1,5 +1,6 @@
 import { createFeatureSelector, createSelector } from '@ngrx/store';
 import {
+  performanceInsightsKey,
   TASKS_DETAILS_FEATURE_KEY,
   TasksDetailsState,
 } from './tasks-details.reducer';
@@ -197,14 +198,20 @@ export const selectDyfNoPerVisitsSeries = createSelector(
   },
 );
 
-export const selectTaskPerformanceInsightsKey = createSelector(
+export const selectTaskPerformanceInsightsKeyBase = createSelector(
   selectTasksDetailsData,
-  selectCurrentLang,
-  (data, lang) =>
+  (data) =>
     data?._id
-      ? `${data._id}|${data.dateRange}|${data.comparisonDateRange || ''}|${
-          lang === 'fr-CA' ? 'fr' : 'en'
-        }`
+      ? `${data._id}|${data.dateRange}|${data.comparisonDateRange || ''}`
+      : null,
+);
+
+export const selectTaskPerformanceInsightsKey = createSelector(
+  selectTaskPerformanceInsightsKeyBase,
+  selectCurrentLang,
+  (keyBase, lang) =>
+    keyBase
+      ? performanceInsightsKey(keyBase, lang === 'fr-CA' ? 'fr' : 'en')
       : null,
 );
 

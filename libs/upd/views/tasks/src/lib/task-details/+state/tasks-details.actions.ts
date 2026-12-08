@@ -1,7 +1,7 @@
 import { createAction, props } from '@ngrx/store';
 import { TaskDetailsData } from '@dua-upd/types-common';
 import type {
-  TaskPerformanceInsightsData,
+  TaskPerformanceInsightsByLanguage,
   TaskPerformanceInsightsRequest,
 } from '@dua-upd/types-common';
 
@@ -37,12 +37,12 @@ export const generateTaskPerformanceInsights = createAction(
 
 export const loadTaskPerformanceInsightsInit = createAction(
   '[TasksDetails/API] Load Task Performance Insights Init',
-  props<{ key: string; request: TaskPerformanceInsightsRequest }>(),
+  props<{ keyBase: string; request: TaskPerformanceInsightsRequest }>(),
 );
 
 export const loadTaskPerformanceInsightsSuccess = createAction(
   '[TasksDetails/API] Load Task Performance Insights Success',
-  props<{ key: string; insights: TaskPerformanceInsightsData }>(),
+  props<{ keyBase: string; insights: TaskPerformanceInsightsByLanguage }>(),
 );
 
 export const loadTaskPerformanceInsightsError = createAction(

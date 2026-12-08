@@ -8,6 +8,9 @@ import type {
 
 export const TASKS_DETAILS_FEATURE_KEY = 'tasksDetails';
 
+export const performanceInsightsKey = (keyBase: string, language: string) =>
+  `${keyBase}|${language}`;
+
 export interface TasksDetailsState {
   data: TaskDetailsData;
   loaded: boolean; // has the TasksDetails list been loaded
@@ -143,11 +146,16 @@ const reducer = createReducer(
   ),
   on(
     TasksDetailsActions.loadTaskPerformanceInsightsSuccess,
-    (state, { key, insights }): TasksDetailsState => ({
+    (state, { keyBase, insights }): TasksDetailsState => ({
       ...state,
       performanceInsightsByKey: {
         ...state.performanceInsightsByKey,
-        [key]: insights,
+        ...Object.fromEntries(
+          Object.entries(insights).map(([language, data]) => [
+            performanceInsightsKey(keyBase, language),
+            data,
+          ]),
+        ),
       },
       loadingPerformanceInsights: false,
       errorPerformanceInsights: null,

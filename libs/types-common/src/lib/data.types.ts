@@ -176,6 +176,11 @@ export type TaskPerformanceInsightsAnalysisByLanguage = Record<
   TaskPerformanceInsightsAnalysis
 >;
 
+export type TaskPerformanceInsightsByLanguage = Record<
+  TaskInsightsLanguage,
+  TaskPerformanceInsightsData
+>;
+
 export type TaskPerformanceScoreComponent = {
   key: 'calls' | 'feedback' | 'survey';
   name: TaskInsightsLocalizedText;
@@ -293,7 +298,6 @@ export type TaskPerformanceInsightsRequest = {
   id: string;
   dateRange: string;
   comparisonDateRange: string;
-  language: TaskInsightsLanguage;
 };
 
 export interface OverviewAggregatedData {
