@@ -43,15 +43,19 @@ export class PagesDetailsComponent {
   pageScreenId = toSignal(this.pageDetailsService.pageScreenId$);
   pageType = toSignal(this.pageDetailsService.pageType$);
   pageSector = toSignal(this.pageDetailsService.pageSector$);
-  sese = toSignal(
+  seseRecords = toSignal(
     this.pageDetailsService.pagesDetailsData$.pipe(
-      map((data: PageDetailsData & { sese?: PortalPageSeseData[] }) =>
-        (data.sese ?? []).map((record) => ({
-          ...record,
-          url: `https://cc-pr.omega.dce-eir.net/english/app/sese/view/?product=${record.sub_product_id}&id=${record.error_number}`,
-        })),
+      map(
+        (data: PageDetailsData & { sese?: PortalPageSeseData[] }) =>
+          data.sese ?? [],
       ),
     ),
+  );
+  sese = computed(() =>
+    this.seseRecords()?.map((record) => ({
+      ...record,
+      url: `https://cc-pr.omega.dce-eir.net/${this.langLink() === 'fr' ? 'francais' : 'english'}/app/sese/view/?product=${record.sub_product_id}&id=${record.error_number}`,
+    })),
   );
   altPageId = toSignal(this.pageDetailsService.altPageId$);
   currentLang = this.i18n.currentLang;

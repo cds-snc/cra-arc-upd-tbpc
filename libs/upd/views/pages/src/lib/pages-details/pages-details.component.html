@@ -94,11 +94,22 @@
       @if (sese(); as records) {
         @if (records.length) {
           <div>
-            <strong>SESE Link</strong>:
+            <strong
+              >{{ 'sese-link-prefix' | translate
+              }}<span
+                placement="top"
+                [ngbTooltip]="'sese-tooltip' | translate"
+                class="card-tooltip"
+                >{{ 'sese-acronym' | translate }}</span
+              >{{ 'sese-link-suffix' | translate }}</strong
+            >:
             @for (record of records; track record._id; let last = $last) {
               @if (record.url) {
                 <a [href]="record.url" target="_blank">{{
-                  record.product_name || record.error_number
+                  record.product_name
+                    ? ('sese-products' | translate)[record.product_name] ||
+                      record.product_name
+                    : record.error_number
                 }}</a>
               }
               @if (!last) {
