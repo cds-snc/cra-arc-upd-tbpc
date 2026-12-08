@@ -19,10 +19,16 @@ export class PortalPages implements IPortalPages {
   url: string | null = null;
 
   @Prop({ type: String })
-  type: string | null = null;
+  sector: string | null = null;
+
+  @Prop({ type: String, enum: ['error', 'screen'], default: null })
+  type: 'error' | 'screen' | null = null;
 
   @Prop({ type: [String], default: [] })
   urls: string[] = [];
+
+  @Prop({ type: [{ type: MSchema.Types.ObjectId, ref: 'Sese' }], default: [] })
+  sese: Types.ObjectId[] = [];
 
   @Prop({ type: String })
   lang?: 'en' | 'fr';

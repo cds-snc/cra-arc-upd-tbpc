@@ -10,7 +10,10 @@ import {
   AdobeAnalyticsService,
   type PortalIdDimension,
 } from '@dua-upd/external-data';
-import { normalizeUrl } from '../portal-page/portal-page.service';
+import {
+  getPortalUrlId,
+  normalizeUrl,
+} from '../portal-page/portal-page.service';
 
 dayjs.extend(utc);
 
@@ -114,7 +117,11 @@ export class PortalPagesMetricsService {
       dateRange,
       lang,
       'variables/evar8',
-      langPages.filter((page) => page.screen_id),
+      langPages.filter(
+        (page) =>
+          page.screen_id &&
+          page.screen_id !== getPortalUrlId(page.url, 'error'),
+      ),
       'screen_id',
     );
 
@@ -123,7 +130,12 @@ export class PortalPagesMetricsService {
       dateRange,
       lang,
       'variables/evar22',
-      langPages.filter((page) => !page.screen_id && page.url),
+      langPages.filter(
+        (page) =>
+          page.url &&
+          (!page.screen_id ||
+            page.screen_id === getPortalUrlId(page.url, 'error')),
+      ),
       'url',
     );
   }

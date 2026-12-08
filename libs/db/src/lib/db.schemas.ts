@@ -20,3 +20,4 @@ export * from './schemas/custom-reports-registry.schema';
 export * from './schemas/custom-reports-metrics.schema';
 export * from './schemas/portal-pages.schema';
 export * from './schemas/portal-pages-metrics.schema';
+export * from './schemas/sese.schema';

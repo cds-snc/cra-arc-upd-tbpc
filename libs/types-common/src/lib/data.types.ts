@@ -81,7 +81,7 @@ export type PortalPagesDetailsMetrics = Pick<
 
 export type PortalPagesHomeAggregatedData = Pick<
   IPortalPages,
-  '_id' | 'screen_id' | 'title' | 'url' | 'lang' | 'type'
+  '_id' | 'screen_id' | 'title' | 'url' | 'lang' | 'sector' | 'type'
 > &
   PortalPagesDetailsMetrics;
 
@@ -92,9 +92,22 @@ export interface PortalPageAggregatedData extends PortalPagesDetailsMetrics {
   visitsByDay: { date: string; visits: number }[];
 }
 
+export interface PortalPageSeseData {
+  _id: string;
+  airtable_id: string;
+  id?: number;
+  sub_product_id?: number;
+  error_number?: string;
+  product_name?: string;
+  sub_product_name?: string;
+  status?: string[];
+}
+
 export type PortalPageDetailsData =
   EntityDetailsData<PortalPageAggregatedData> &
-    Pick<IPortalPages, 'screen_id' | 'url' | 'lang' | 'type'>;
+    Pick<IPortalPages, 'screen_id' | 'url' | 'lang' | 'sector' | 'type'> & {
+      sese: PortalPageSeseData[];
+    };
 
 export type PagesHomeAggregatedData = Pick<IPage, '_id' | 'url' | 'title'> & {
   visits: number;

@@ -24,6 +24,7 @@ import { ReadabilityService } from './readability/readability.service';
 import { AnnotationsService } from './airtable/annotations.service';
 import { GcTaskService } from './gc-task/gc-task.service';
 import { GCTasksMappingsService } from './airtable/gc-tasks-mappings.service';
+import { SeseService } from './airtable/sese.service';
 import { DuckDbModule } from '@dua-upd/duckdb';
 import { PortalPageService } from './portal-page/portal-page.service';
 import { PortalPagesMetricsService } from './portal-page-metrics/portal-page-metrics.service';
@@ -69,6 +70,7 @@ export class DbUpdateModule {
         AnnotationsService,
         GcTaskService,
         GCTasksMappingsService,
+        SeseService,
         PortalPageService,
         PortalPagesMetricsService,
         {
@@ -101,6 +103,7 @@ export class DbUpdateModule {
         AnnotationsService,
         GcTaskService,
         GCTasksMappingsService,
+        SeseService,
         PortalPageService,
         PortalPagesMetricsService,
       ],

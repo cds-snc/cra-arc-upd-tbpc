@@ -39,6 +39,7 @@ import {
   type PageModel,
   PortalPages,
   PortalPagesMetrics,
+  Sese,
   type PortalPagesMetricsModel
 } from './db.schemas';
 import {
@@ -98,6 +99,7 @@ export class DbService implements OnApplicationBootstrap, OnApplicationShutdown 
     gcTasks: this.gcTasks,
     gcTasksMappings: this.gcTasksMappings,
     portalPages: this.portalPages,
+    sese: this.sese,
     portalPagesMetrics: this.portalPagesMetrics,
   } as const;
 
@@ -165,6 +167,8 @@ export class DbService implements OnApplicationBootstrap, OnApplicationShutdown 
     private gcTasksMappings: Model<GCTasksMappings>,
     @InjectModel(PortalPages.name, 'defaultConnection')
     private portalPages: Model<PortalPages>,
+    @InjectModel(Sese.name, 'defaultConnection')
+    private sese: Model<Sese>,
     @InjectModel(PortalPagesMetrics.name, 'defaultConnection')
     private portalPagesMetrics: PortalPagesMetricsModel,
     @InjectConnection('defaultConnection')

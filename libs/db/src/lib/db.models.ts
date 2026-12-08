@@ -37,6 +37,8 @@ import {
   ReportsSchema,
   CustomReportsMetrics,
   CustomReportsMetricsSchema,
+  Sese,
+  SeseSchema,
 } from './db.schemas';
 import {
   GCTasksMappings,
@@ -84,6 +86,7 @@ export const models = {
     schema: CustomReportsMetricsSchema,
   },
   portalPages: { model: PortalPages, schema: PortalPagesSchema },
+  sese: { model: Sese, schema: SeseSchema },
   portalPagesMetrics: {
     model: PortalPagesMetrics,
     schema: PortalPagesMetricsSchema,

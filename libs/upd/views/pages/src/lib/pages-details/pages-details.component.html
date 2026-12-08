@@ -67,9 +67,15 @@
   </div>
   <div class="page_header mt-2 px-1">
     @if (basePath === 'pages/portal') {
+      @if (pageType(); as type) {
+        <div>
+          <strong>{{ 'Type' | translate }}</strong
+          >: {{ getType() }}
+        </div>
+      }
       @if (pageScreenId(); as screenId) {
         <div>
-          <strong>{{ 'Screen ID' | translate }}</strong
+          <strong>{{ 'ID' | translate }}</strong
           >: {{ screenId }}
         </div>
       }
@@ -79,12 +85,29 @@
           >: {{ language | translate }}
         </div>
       }
-    }
-    @if (pageType(); as type) {
-      <div>
-        <strong>{{ 'Type' | translate }}</strong
-        >: {{ getType() }}
-      </div>
+      @if (pageSector(); as sector) {
+        <div>
+          <strong>{{ 'Sector' | translate }}</strong
+          >: {{ sector | translate }}
+        </div>
+      }
+      @if (sese(); as records) {
+        @if (records.length) {
+          <div>
+            <strong>SESE Link</strong>:
+            @for (record of records; track record._id; let last = $last) {
+              @if (record.url) {
+                <a [href]="record.url" target="_blank">{{
+                  record.product_name || record.error_number
+                }}</a>
+              }
+              @if (!last) {
+                ,
+              }
+            }
+          </div>
+        }
+      }
     }
   </div>
   <upd-project-header

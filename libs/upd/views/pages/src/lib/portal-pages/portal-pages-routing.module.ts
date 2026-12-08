@@ -14,11 +14,16 @@ const portalPagesHomeColumns: ColumnConfig[] = [
     header: 'Title',
     type: 'link',
     typeParam: '_id',
-    width: '225px'
+    width: '150px',
   },
   {
     field: 'screen_id',
-    header: 'Screen ID',
+    header: 'ID',
+  },
+  {
+    field: 'type',
+    header: 'Type',
+    translate: true,
   },
   {
     field: 'lang',
@@ -26,11 +31,11 @@ const portalPagesHomeColumns: ColumnConfig[] = [
     translate: true,
   },
   {
-    field: 'type',
-    header: 'Type',
+    field: 'sector',
+    header: 'Sector',
     type: 'label',
     typeParam: 'portalPageType',
-    width: '225px',
+    width: '175px',
     filterConfig: {
       type: 'portalPageType',
       categories: [

@@ -17,6 +17,10 @@ export interface ActivityMapMetrics {
   clicks: number;
 }
 
+export interface PortalPageMetrics {
+  link: string;
+  visits: number;
+}
 export interface IAAItemId {
   _id: Types.ObjectId;
   type: AAItemIdTypes;
@@ -174,10 +178,14 @@ export interface IPortalPages {
   screen_id: string | null;
   title: string | null;
   url: string | null;
-  type: string | null;
+  sector: string | null;
+  type: PortalPageEntryType | null;
   urls?: string[];
+  sese?: Types.ObjectId[];
   lang?: 'en' | 'fr';
 }
+
+export type PortalPageEntryType = 'error' | 'screen';
 
 export type PortalPageType =
   | 'individuals'

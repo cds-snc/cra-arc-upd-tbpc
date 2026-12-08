@@ -134,16 +134,20 @@ export class PagesDetailsFacade {
   pageType$ = this.pagesDetailsData$.pipe(
     map((data) => (data as { type?: string })?.type),
   );
-  
-  altPageId$ = this.pagesDetailsData$.pipe(map((data) => data?.alternatePageId || null));
+  pageSector$ = this.pagesDetailsData$.pipe(
+    map((data) => (data as { sector?: string | null })?.sector),
+  );
+
+  altPageId$ = this.pagesDetailsData$.pipe(
+    map((data) => data?.alternatePageId || null),
+  );
 
   pageStatus$ = this.pagesDetailsData$.pipe(
     map((data) => {
       if (data?.is404) {
         return '404';
       }
-      
-      
+
       if (data?.isRedirect) {
         return 'Redirected';
       }

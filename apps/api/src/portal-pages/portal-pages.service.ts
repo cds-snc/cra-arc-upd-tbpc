@@ -4,7 +4,7 @@ import { Model, Types } from 'mongoose';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
 import { compressString, decompressString } from '@dua-upd/node-utils';
-import { PortalPages, PortalPagesMetrics } from '@dua-upd/db';
+import { PortalPages, PortalPagesMetrics, Sese } from '@dua-upd/db';
 import type { PortalPagesDocument, PortalPagesMetricsModel } from '@dua-upd/db';
 import {
   PortalPageDetailsData,
@@ -18,6 +18,8 @@ export class PortalPagesService {
     private portalPagesModel: Model<PortalPagesDocument>,
     @InjectModel(PortalPagesMetrics.name, 'defaultConnection')
     private portalPagesMetricsModel: PortalPagesMetricsModel,
+    @InjectModel(Sese.name, 'defaultConnection')
+    private seseModel: Model<Sese>,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
   ) {}
 
@@ -44,6 +46,7 @@ export class PortalPagesService {
         url: 1,
         screen_id: 1,
         lang: 1,
+        sector: 1,
         type: 1,
       },
     );
@@ -58,6 +61,7 @@ export class PortalPagesService {
             title: page.title,
             url: page.url,
             screen_id: page.screen_id,
+            sector: page.sector ?? null,
             type: page.type ?? null,
             visits: metrics.visits || 0,
             lang: page.lang,
@@ -119,15 +123,41 @@ export class PortalPagesService {
       page._id,
       comparisonDateRange,
     );
+    const seseRecords = await this.seseModel
+      .find(
+        { _id: { $in: page.sese ?? [] } },
+        {
+          airtable_id: 1,
+          id: 1,
+          sub_product_id: 1,
+          error_number: 1,
+          product_name: 1,
+          sub_product_name: 1,
+          status: 1,
+        },
+      )
+      .lean()
+      .exec();
 
     const results = {
       _id: page._id,
       title: page.title,
       url: page.url,
       screen_id: page.screen_id,
+      sector: page.sector ?? null,
       type: page.type ?? null,
       alternatePageId,
       lang: page.lang,
+      sese: seseRecords.map((record) => ({
+        _id: record._id.toString(),
+        airtable_id: record.airtable_id,
+        id: record.id,
+        sub_product_id: record.sub_product_id,
+        error_number: record.error_number,
+        product_name: record.product_name,
+        sub_product_name: record.sub_product_name,
+        status: record.status,
+      })),
       dateRange,
       dateRangeData: {
         ...dateRangeData,

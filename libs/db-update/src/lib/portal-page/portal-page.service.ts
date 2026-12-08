@@ -61,6 +61,16 @@ const classifyPortalPageType = (
 
 export const normalizeUrl = (url: string) => url.replace(/apps[1-8]/g, 'apps');
 
+export const getPortalUrlId = (
+  url: string | null | undefined,
+  segment: 'error' | 'screenid',
+): string | null => {
+  if (!url) return null;
+  const path = url.split(/[?#]/, 1)[0];
+  const match = path.match(new RegExp(`/${segment}/([^/]+)(?:/|$)`, 'i'));
+  return match?.[1] ?? null;
+};
+
 const topEntriesByItemId = (results: PortalResult[], itemIds: string[]) => {
   const entries = results
     .flatMap((result) =>
@@ -115,9 +125,87 @@ export class PortalPageService {
     for (const { lang, itemIds } of langResults) {
       const screenIds = await this.updateRegistry(range, lang, itemIds);
       await this.updateUrlOnlyPages(range, lang, screenIds);
+      await this.updateErrorScreenIds(lang);
     }
 
+    await this.updatePortalPageTypes();
     this.logger.log(chalk.green('Finished syncing portal pages.'));
+  }
+
+  private async updateErrorScreenIds(lang: 'en' | 'fr'): Promise<void> {
+    const pages = await this.db.collections.portalPages
+      .find({ lang }, { screen_id: 1, url: 1 })
+      .lean()
+      .exec();
+    const usedIds = new Set(
+      pages.map((page) => page.screen_id).filter((id): id is string => !!id),
+    );
+    const operations: AnyBulkWriteOperation<PortalPages>[] = [];
+
+    for (const page of pages) {
+      const errorId = getPortalUrlId(page.url, 'error');
+      if (!errorId) continue;
+      if (page.screen_id) {
+        if (page.screen_id !== errorId) {
+          this.logger.warn(
+            `Cannot assign error code ${errorId} to ${page.url}: page already has screen ID ${page.screen_id}.`,
+          );
+        }
+        continue;
+      }
+
+      if (usedIds.has(errorId)) {
+        this.logger.warn(
+          `Cannot assign error code ${errorId} to ${page.url}: screen ID already exists for ${lang}.`,
+        );
+        continue;
+      }
+
+      usedIds.add(errorId);
+      operations.push({
+        updateOne: {
+          filter: { _id: page._id, screen_id: null },
+          update: { $set: { screen_id: errorId } },
+        },
+      });
+    }
+
+    if (operations.length) {
+      await this.db.collections.portalPages.bulkWrite(operations, {
+        ordered: false,
+      });
+    }
+    this.logger.log(`Assigned ${operations.length} ${lang} portal error IDs.`);
+  }
+
+  private async updatePortalPageTypes(): Promise<void> {
+    const pages = await this.db.collections.portalPages
+      .find({}, { screen_id: 1, url: 1, urls: 1, type: 1 })
+      .lean()
+      .exec();
+    const operations: AnyBulkWriteOperation<PortalPages>[] = [];
+
+    for (const page of pages) {
+      const hasErrorUrl = [page.url, ...(page.urls ?? [])].some((url) =>
+        url?.split(/[?#]/, 1)[0].toLowerCase().includes('/error/'),
+      );
+      const type = hasErrorUrl ? 'error' : page.screen_id ? 'screen' : null;
+      if (page.type !== type) {
+        operations.push({
+          updateOne: {
+            filter: { _id: page._id },
+            update: { $set: { type } },
+          },
+        });
+      }
+    }
+
+    if (operations.length) {
+      await this.db.collections.portalPages.bulkWrite(operations, {
+        ordered: false,
+      });
+    }
+    this.logger.log(`Updated ${operations.length} portal page types.`);
   }
 
   private async fetchItemIds(
@@ -264,7 +352,7 @@ export class PortalPageService {
             $set: {
               title: topTitleByItemId[itemId]?.link ?? null,
               url,
-              type: classifyPortalPageType(url),
+              sector: classifyPortalPageType(url),
               lang,
             },
           },
@@ -401,7 +489,7 @@ export class PortalPageService {
             $set: {
               title,
               url,
-              type: classifyPortalPageType(url),
+              sector: classifyPortalPageType(url),
               urls,
               lang,
             },

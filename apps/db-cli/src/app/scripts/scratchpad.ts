@@ -5,6 +5,8 @@ import { difference } from 'rambdax';
 import { LoggerService } from '@dua-upd/logger';
 import { BlobStorageService } from '@dua-upd/blob-storage';
 import { PipelineStage } from 'mongoose';
+import { readFile as readXlsx, writeFile as writeXlsx, utils } from 'xlsx';
+import { RunScriptCommand } from '../run-script.command';
 
 /*
  *  Export any function and it'll show up with the "run-script" command.
@@ -298,4 +300,260 @@ export async function testHttp() {
     .then((res) => res.text());
 
   logJson(test)
+}
+
+type CsvCell = string | number | boolean | Date | null;
+
+type PortalCsvRow = {
+  screen_id: CsvCell;
+  lang: CsvCell;
+  product_name: CsvCell;
+  sub_product_name: CsvCell;
+  reason: CsvCell;
+  message: CsvCell;
+  advice: CsvCell;
+  info: CsvCell;
+  screen_title: CsvCell;
+  program_demo: CsvCell;
+};
+
+type PortalCheck = {
+  screen_id: string;
+  lang: 'en' | 'fr';
+  csv_title: string;
+  db_title: string | null;
+  product_name: string;
+  sub_product_name: string;
+  reason: string;
+  message: string;
+  advice: string;
+  info: string;
+  program_demo: string;
+};
+
+const cellText = (value: CsvCell) => String(value ?? '').trim();
+
+export async function securePortalChecking() {
+  const db = (<RunScriptCommand>this).inject<DbService>(DbService);
+  const csvPath = './_stage/portalPages.csv';
+
+  //
+  // Read CSV
+  //
+  const workbook = readXlsx(csvPath);
+
+  const sheetName = workbook.SheetNames[0];
+
+  if (!sheetName) {
+    throw new Error('CSV does not contain a worksheet.');
+  }
+
+  const worksheet = workbook.Sheets[sheetName];
+
+  if (!worksheet) {
+    throw new Error('Could not read CSV worksheet.');
+  }
+
+  const csvRows = utils.sheet_to_json<PortalCsvRow>(worksheet, {
+    defval: '',
+    raw: false,
+  });
+
+  //
+  // Read portal_pages
+  //
+  const portalPages = await db.collections.portalPages.find({}).lean().exec();
+
+  //
+  // CSV lookup
+  //
+  // A-MAO.a1b|en -> CSV row
+  //
+  const csvByScreen = new Map<string, PortalCsvRow>();
+
+  for (const row of csvRows) {
+    const screenId = cellText(row.screen_id);
+    const lang = cellText(row.lang);
+
+    if (!screenId || (lang !== 'en' && lang !== 'fr')) {
+      continue;
+    }
+
+    csvByScreen.set(`${screenId}|${lang}`, row);
+  }
+
+  //
+  // DB lookup
+  //
+  const dbByScreen = new Map(
+    portalPages
+      .filter(
+        (portalPage) => portalPage.lang === 'en' || portalPage.lang === 'fr',
+      )
+      .map((portalPage) => [
+        `${portalPage.screen_id}|${portalPage.lang}`,
+        portalPage,
+      ]),
+  );
+
+  const matches: PortalCheck[] = [];
+  const titleMismatches: PortalCheck[] = [];
+  const missingFromCsv: {
+    screen_id: string;
+    lang: 'en' | 'fr';
+    db_title: string | null;
+  }[] = [];
+
+  //
+  // Check every DB portal page against the CSV
+  //
+  for (const portalPage of portalPages) {
+    if (portalPage.lang !== 'en' && portalPage.lang !== 'fr') {
+      continue;
+    }
+
+    const key = `${portalPage.screen_id}|${portalPage.lang}`;
+
+    const csvRow = csvByScreen.get(key);
+
+    //
+    // DB screen exists but CSV does not
+    //
+    if (!csvRow) {
+      missingFromCsv.push({
+        screen_id: portalPage.screen_id,
+        lang: portalPage.lang,
+        db_title: portalPage.title,
+      });
+
+      continue;
+    }
+
+    const csvTitle = cellText(csvRow.screen_title);
+    const dbTitle = portalPage.title?.trim() ?? null;
+
+    const result: PortalCheck = {
+      screen_id: portalPage.screen_id,
+      lang: portalPage.lang,
+      csv_title: csvTitle,
+      db_title: dbTitle,
+
+      product_name: cellText(csvRow.product_name),
+      sub_product_name: cellText(csvRow.sub_product_name),
+
+      reason: cellText(csvRow.reason),
+      message: cellText(csvRow.message),
+      advice: cellText(csvRow.advice),
+      info: cellText(csvRow.info),
+
+      program_demo: cellText(csvRow.program_demo),
+    };
+
+    //
+    // screen_id + lang exists
+    // now check title
+    //
+    if (csvTitle === dbTitle) {
+      matches.push(result);
+    } else {
+      titleMismatches.push(result);
+    }
+  }
+
+  //
+  // Check every CSV row against the DB
+  //
+  const missingFromDb = csvRows
+    .filter((row) => {
+      const screenId = cellText(row.screen_id);
+      const lang = cellText(row.lang);
+
+      if (!screenId || (lang !== 'en' && lang !== 'fr')) {
+        return false;
+      }
+
+      return !dbByScreen.has(`${screenId}|${lang}`);
+    })
+    .map((row) => ({
+      screen_id: cellText(row.screen_id),
+      lang: cellText(row.lang),
+      screen_title: cellText(row.screen_title),
+
+      product_name: cellText(row.product_name),
+      sub_product_name: cellText(row.sub_product_name),
+
+      reason: cellText(row.reason),
+      message: cellText(row.message),
+      advice: cellText(row.advice),
+      info: cellText(row.info),
+
+      program_demo: cellText(row.program_demo),
+    }));
+
+  //
+  // Console summary
+  //
+  console.log('');
+  console.log('Portal page verification');
+  console.log('------------------------');
+  console.log(`CSV rows: ${csvRows.length}`);
+  console.log(`DB rows: ${portalPages.length}`);
+  console.log(`✅ Exact matches: ${matches.length}`);
+  console.log(`❌ Title mismatches: ${titleMismatches.length}`);
+  console.log(`❌ Missing from DB: ${missingFromDb.length}`);
+  console.log(`❌ Missing from CSV: ${missingFromCsv.length}`);
+
+  //
+  // Write detailed results to Excel
+  //
+  const resultsWorkbook = utils.book_new();
+
+  const summarySheet = utils.json_to_sheet([
+    {
+      csv_rows: csvRows.length,
+      db_rows: portalPages.length,
+      exact_matches: matches.length,
+      title_mismatches: titleMismatches.length,
+      missing_from_db: missingFromDb.length,
+      missing_from_csv: missingFromCsv.length,
+    },
+  ]);
+
+  utils.book_append_sheet(resultsWorkbook, summarySheet, 'Summary');
+
+  utils.book_append_sheet(
+    resultsWorkbook,
+    utils.json_to_sheet(matches),
+    'Matches',
+  );
+
+  utils.book_append_sheet(
+    resultsWorkbook,
+    utils.json_to_sheet(titleMismatches),
+    'Title Mismatches',
+  );
+
+  utils.book_append_sheet(
+    resultsWorkbook,
+    utils.json_to_sheet(missingFromDb),
+    'Missing From DB',
+  );
+
+  utils.book_append_sheet(
+    resultsWorkbook,
+    utils.json_to_sheet(missingFromCsv),
+    'Missing From CSV',
+  );
+
+  writeXlsx(resultsWorkbook, './portal-pages-verification.xlsx');
+
+  console.log('');
+  console.log('Wrote results to portal-pages-verification.xlsx');
+
+  return {
+    matches,
+    titleMismatches,
+    missingFromDb,
+    missingFromCsv,
+  };
 }
