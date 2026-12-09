@@ -94,6 +94,7 @@ const reducer = createReducer(
       loaded: false,
       loading: true,
       error: null,
+      errorPerformanceInsights: null,
     }),
   ),
   on(
