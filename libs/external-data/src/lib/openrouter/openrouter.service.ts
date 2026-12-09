@@ -1,4 +1,4 @@
-import { Inject, Injectable } from '@nestjs/common';
+import { ConsoleLogger, Inject, Injectable } from '@nestjs/common';
 import type {
   TaskInsightLevel,
   TaskPerformanceInsight,
@@ -14,6 +14,7 @@ export class OpenRouterService {
   constructor(
     @Inject(OpenRouterClient.name)
     private readonly client: OpenRouterClient,
+    private readonly logger: ConsoleLogger,
   ) {}
 
   @Retry(1, 1000)
@@ -31,7 +32,13 @@ export class OpenRouterService {
       },
     ]);
 
-    return parseTaskPerformanceInsights(content);
+    try {
+      return parseTaskPerformanceInsights(content);
+    } catch (err) {
+      this.logger.error(`Could not parse task performance insights: ${err}`);
+
+      throw err;
+    }
   }
 }
 
