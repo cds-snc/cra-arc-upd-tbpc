@@ -1,5 +1,5 @@
 <div class="d-flex flex-column gap-3">
-  <h6 class="text-uppercase fw-bold text-secondary border-bottom pb-2 mb-0">
+  <h6 class="upd-section-title mb-0">
     {{ 'ai-insights-title' | translate }}
   </h6>
 
@@ -81,7 +81,7 @@
           </div>
 
           @if (insight.recommendation) {
-            <div class="text-muted">
+            <div class="small text-muted">
               {{ 'ai-insights-recommendation' | translate }}
             </div>
 
@@ -89,32 +89,30 @@
           }
 
           @if (insight.evidence.length) {
-            <upd-accordion
-              [title]="'ai-insights-evidence'"
-              headerClass="small text-muted"
-            >
-              <ul class="mb-0">
-                @for (evidence of insight.evidence; track evidence) {
-                  <li>{{ evidence }}</li>
-                }
-              </ul>
-            </upd-accordion>
+            <div class="small text-muted">
+              {{ 'ai-insights-evidence' | translate }}
+            </div>
+
+            <ul class="mb-0">
+              @for (evidence of insight.evidence; track evidence) {
+                <li>{{ evidence }}</li>
+              }
+            </ul>
           }
         </div>
       }
 
       @if (data.limitations.length) {
         <div class="border-top pt-3">
-          <upd-accordion
-            [title]="'ai-insights-limitations'"
-            headerClass="small text-muted"
-          >
-            <ul class="mb-0">
-              @for (limitation of data.limitations; track limitation) {
-                <li>{{ limitation }}</li>
-              }
-            </ul>
-          </upd-accordion>
+          <div class="small text-muted">
+            {{ 'ai-insights-limitations' | translate }}
+          </div>
+
+          <ul class="mb-0">
+            @for (limitation of data.limitations; track limitation) {
+              <li>{{ limitation }}</li>
+            }
+          </ul>
         </div>
       }
 
