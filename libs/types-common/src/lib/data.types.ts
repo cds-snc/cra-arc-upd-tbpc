@@ -132,20 +132,6 @@ export interface PageDetailsData extends EntityDetailsData<PageAggregatedData> {
   alternatePageId: string;
 }
 
-export type PageHighlightsData = Pick<
-  PageDetailsData,
-  | 'title'
-  | 'url'
-  | 'dateRange'
-  | 'comparisonDateRange'
-  | 'dateRangeData'
-  | 'comparisonDateRangeData'
-  | 'topSearchTermsIncrease'
-  | 'topSearchTermsDecrease'
-> & {
-  language: 'en' | 'fr';
-};
-
 export type TaskInsightLevel = 'high' | 'medium' | 'low';
 
 export type TaskPerformanceInsight = {
