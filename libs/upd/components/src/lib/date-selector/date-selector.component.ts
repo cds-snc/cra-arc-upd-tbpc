@@ -34,6 +34,10 @@ export type DateRangeOption = {
       <span class="text-secondary ps-2 pe-0 text-nowrap dates-header-week">
         <strong>{{ displayFormatComparisonDateRange$ | async }}</strong>
       </span>
+      <upd-modal
+        [modalTitle]="'comparison_dates_title'"
+        [modalContent]="'comparison_dates_description' | translate"
+      ></upd-modal>
     </div>
   `,
     styleUrls: ['./date-selector.component.css'],
