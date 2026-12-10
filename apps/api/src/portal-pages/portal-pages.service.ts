@@ -39,36 +39,31 @@ export class PortalPagesService {
       return cachedData;
     }
 
-    const pages = await this.portalPagesModel.find(
-      {},
-      {
-        title: 1,
-        url: 1,
-        screen_id: 1,
-        lang: 1,
-        sector: 1,
-        type: 1,
-      },
-    );
-
-    const results = (
-      await Promise.all(
-        pages.map(async (page) => {
-          const metrics = await this.getMetrics(page._id, dateRange);
-
-          return {
-            _id: page._id,
-            title: page.title,
-            url: page.url,
-            screen_id: page.screen_id,
-            sector: page.sector ?? null,
-            type: page.type ?? null,
-            visits: metrics.visits || 0,
-            lang: page.lang,
-          };
-        }),
+    const metrics =
+      await this.portalPageMetricsModel.getAggregatedPortalPageMetrics<PortalPageHomeAggregatedData>(
+        dateRange,
+        ['visits'],
+      );
+      
+    const pagesWithoutMetrics = await this.portalPagesModel
+      .find(
+        { _id: { $nin: metrics.map(({ _id }) => _id) } },
+        {
+          title: 1,
+          url: 1,
+          screen_id: 1,
+          lang: 1,
+          sector: 1,
+          type: 1,
+        },
       )
-    ).sort((a, b) => (b.visits || 0) - (a.visits || 0));
+      .lean()
+      .exec();
+
+    const results = [
+      ...metrics,
+      ...pagesWithoutMetrics.map((page) => ({ ...page, visits: 0 })),
+    ];
 
     await this.cacheManager.set(
       cacheKey,

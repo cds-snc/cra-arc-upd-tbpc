@@ -83,7 +83,7 @@ export type PortalPageHomeAggregatedData = Pick<
   IPortalPages,
   '_id' | 'screen_id' | 'title' | 'url' | 'lang' | 'sector' | 'type'
 > &
-  PortalPagesDetailsMetrics;
+  Pick<IPortalPageMetrics, 'visits'>;
 
 export type PortalPagesHomeData = ViewData<
   PortalPageHomeAggregatedData[]

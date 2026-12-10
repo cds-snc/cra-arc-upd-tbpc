@@ -1,6 +1,9 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { PipelineStage, QueryFilter, Types, type Document } from 'mongoose';
-import type { IPortalPageMetrics } from '@dua-upd/types-common';
+import type {
+  IPortalPageMetrics,
+  AccumulatorOperator,
+} from '@dua-upd/types-common';
 import type { PortalPages } from './portal-pages.schema';
 import { ModelWithStatics } from '@dua-upd/utils-common';
 
@@ -17,7 +20,7 @@ export class PortalPageMetrics implements IPortalPageMetrics {
   @Prop({ required: true, type: String })
   language: 'en' | 'fr' = 'en';
 
-  @Prop({ type: Types.ObjectId, ref: 'PortalPages', index: true })
+  @Prop({ type: Types.ObjectId, ref: 'PortalPage', index: true })
   page?: Types.ObjectId | PortalPages;
 
   @Prop({ type: Number })
@@ -99,25 +102,33 @@ export async function getAggregatedPortalPageMetrics<T>(
   dateRange: string,
   selectedMetrics: (keyof T | PortalMetricsConfig<T>)[],
   pageFilter?: QueryFilter<PortalPageMetrics>,
+  sortConfig?: { [key in keyof Partial<T>]: 1 | -1 },
 ): Promise<T[]> {
-  const [startDate, endDate] = dateRange.split('/').map((date) => new Date(date));
+  const [startDate, endDate] = dateRange
+    .split('/')
+    .map((date) => new Date(date));
 
-  const projections: Record<string, number> = {};
-  const aggregations: Record<
+  const metricsProjections: Record<string, number> = {};
+  const metricsGroupAggregations: Record<
     string,
-    { $sum?: string; $avg?: string }
+    { [key in AccumulatorOperator]?: string }
   > = {};
+  const metricsSort: Record<string, 1 | -1> = sortConfig || {};
 
-  for (const metric of selectedMetrics) {
+  for (const [i, metric] of selectedMetrics.entries()) {
     const metricName =
       typeof metric === 'string' ? metric : Object.values(metric)[0];
-    const operator =
+    const metricOperator =
       typeof metric === 'string' ? '$sum' : Object.keys(metric)[0];
 
-    projections[metricName as string] = 1;
-    aggregations[metricName as string] = {
-      [operator]: `$${metricName}`,
+    metricsProjections[metricName] = 1;
+    metricsGroupAggregations[metricName] = {
+      [metricOperator]: `$${metricName}`,
     };
+
+    if (!sortConfig && i === 0) {
+      metricsSort[metricName] = -1;
+    }
   }
 
   return this.aggregate<T>()
@@ -128,11 +139,11 @@ export async function getAggregatedPortalPageMetrics<T>(
     } as PipelineStage.Match['$match'])
     .project({
       page: 1,
-      ...projections,
+      ...metricsProjections,
     })
     .group({
       _id: '$page',
-      ...aggregations,
+      ...metricsGroupAggregations,
     })
     .lookup({
       from: 'portal_pages',
@@ -140,11 +151,17 @@ export async function getAggregatedPortalPageMetrics<T>(
       foreignField: '_id',
       as: 'page',
     })
+    .match({ 'page.0': { $exists: true } })
     .project({
-      ...projections,
+      ...metricsProjections,
+      screen_id: { $first: '$page.screen_id' },
       url: { $first: '$page.url' },
       title: { $first: '$page.title' },
+      lang: { $first: '$page.lang' },
+      sector: { $first: '$page.sector' },
+      type: { $first: '$page.type' },
     })
+    .sort(metricsSort)
     .exec();
 }
 
