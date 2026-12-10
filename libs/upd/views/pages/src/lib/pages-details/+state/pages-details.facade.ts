@@ -7,7 +7,6 @@ import 'dayjs/locale/en-ca';
 import 'dayjs/locale/fr-ca';
 import { type LocaleId } from '@dua-upd/upd/i18n';
 import { I18nFacade, selectDatePeriodSelection, selectUrl } from '@dua-upd/upd/state';
-import { I18nFacade, selectDatePeriodSelection, selectUrl } from '@dua-upd/upd/state';
 import { percentChange } from '@dua-upd/utils-common';
 import type { PickByType } from '@dua-upd/utils-common';
 import type {
@@ -19,9 +18,7 @@ import {
   PAGES_DETAILS_ACTIONS,
   PAGES_DETAILS_SELECTORS,
 } from './pages-details.tokens';
-import type {
-  ApexAxisChartSeries,
-} from 'ng-apexcharts';
+import type { ApexAxisChartSeries } from 'ng-apexcharts';
 
 dayjs.extend(utc);
 
@@ -44,17 +41,13 @@ export class PagesDetailsFacade {
     .select(this.selectors.selectHashesLoading)
     .pipe(debounceTime(500));
 
-  pagesDetailsData$ = this.store.select(
-    this.selectors.selectPagesDetailsData,
-  );
+  pagesDetailsData$ = this.store.select(this.selectors.selectPagesDetailsData);
 
   currentLang$ = this.i18n.currentLang$;
 
   currentRoute$ = this.store
-      .select(selectUrl)
-      .pipe(map((url) => url.replace(/\?.+$/, '')));
-      .select(selectUrl)
-      .pipe(map((url) => url.replace(/\?.+$/, '')));
+    .select(selectUrl)
+    .pipe(map((url) => url.replace(/\?.+$/, '')));
 
   dateRangeSelected$ = this.store.select(selectDatePeriodSelection);
 
@@ -157,13 +150,10 @@ export class PagesDetailsFacade {
   );
 
   archivedStatus$ = this.pagesDetailsData$.pipe(
-    map((data)  => (data?.isArchived ? 'Archived' : null),
-    ),
-    map((data)  => (data?.isArchived ? 'Archived' : null),
-    ),
+    map((data) => (data?.isArchived ? 'Archived' : null)),
   );
 
-  pageArchivedStatus$ = this.pageStatus$ || this. archivedStatus$;
+  pageArchivedStatus$ = this.pageStatus$ || this.archivedStatus$;
 
   visitors$ = this.pagesDetailsData$.pipe(
     map((data) => data?.dateRangeData?.visitors || 0),
@@ -185,8 +175,7 @@ export class PagesDetailsFacade {
   pageViewsPercentChange$ = this.pagesDetailsData$.pipe(
     mapToPercentChange('views'),
   );
-  
-  
+
   averageTimeSpent$ = this.pagesDetailsData$.pipe(
     map((data) => data?.dateRangeData?.average_time_spent || 0),
   );
@@ -219,12 +208,20 @@ export class PagesDetailsFacade {
 
   readability$ = this.store.select(this.selectors.selectReadabilityData);
 
-  apexKpiFeedback$ = this.store.select(this.selectors.selectDyfNoPerVisitsSeries);
+  apexKpiFeedback$ = this.store.select(
+    this.selectors.selectDyfNoPerVisitsSeries,
+  );
 
   accessibility$ = this.store.select(this.selectors.selectAccessibilityData);
-  accessibilityLoading$ = this.store.select(this.selectors.selectAccessibilityLoading).pipe(debounceTime(500));
-  accessibilityLoaded$ = this.store.select(this.selectors.selectAccessibilityLoaded);
-  accessibilityError$ = this.store.select(this.selectors.selectAccessibilityError);
+  accessibilityLoading$ = this.store
+    .select(this.selectors.selectAccessibilityLoading)
+    .pipe(debounceTime(500));
+  accessibilityLoaded$ = this.store.select(
+    this.selectors.selectAccessibilityLoaded,
+  );
+  accessibilityError$ = this.store.select(
+    this.selectors.selectAccessibilityError,
+  );
 
   pageLang$ = this.store.select(this.selectors.selectPageLang);
 
@@ -739,9 +736,7 @@ export class PagesDetailsFacade {
   feedbackCommentsAndWords = this.store.selectSignal(
     this.selectors.selectFeedbackCommentsAndWords,
   );
-  numComments = this.store.selectSignal(
-    this.selectors.selectNumComments,
-  );
+  numComments = this.store.selectSignal(this.selectors.selectNumComments);
   numCommentsPercentChange = this.store.selectSignal(
     this.selectors.selectNumCommentsPercentChange,
   );
@@ -772,9 +767,7 @@ export class PagesDetailsFacade {
 
   error$ = this.store.select(this.selectors.selectPagesDetailsError);
 
-  hashesData = this.store.selectSignal(
-    this.selectors.selectHashesData
-  );
+  hashesData = this.store.selectSignal(this.selectors.selectHashesData);
 
   getHashes() {
     this.store.dispatch(this.actions.getHashes());
