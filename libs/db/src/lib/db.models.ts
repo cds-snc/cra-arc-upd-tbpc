@@ -49,8 +49,8 @@ import {
   PortalPagesSchema
 } from './schemas/portal-pages.schema';
 import {
-  PortalPagesMetrics,
-  PortalPagesMetricsSchema
+  PortalPageMetrics,
+  PortalPageMetricsSchema
 } from './schemas/portal-pages-metrics.schema';
 import { PagesView, PagesViewSchema } from './views/pages-view.schema';
 import { TasksView, TasksViewSchema } from './views/tasks-view.schema';
@@ -87,9 +87,9 @@ export const models = {
   },
   portalPages: { model: PortalPages, schema: PortalPagesSchema },
   sese: { model: Sese, schema: SeseSchema },
-  portalPagesMetrics: {
-    model: PortalPagesMetrics,
-    schema: PortalPagesMetricsSchema,
+  portalPageMetrics: {
+    model: PortalPageMetrics,
+    schema: PortalPageMetricsSchema,
   },
 } as const;
 

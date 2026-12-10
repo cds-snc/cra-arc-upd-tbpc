@@ -7,7 +7,7 @@ import type {
   IPage,
   IPageMetrics,
   IPortalPages,
-  IPortalPagesMetrics,
+  IPortalPageMetrics,
   ITask,
   IUxTest,
   IReadability,
@@ -53,7 +53,7 @@ export interface EntityDetailsData<T> extends ViewData<T> {
 }
 
 export type PortalPagesDetailsMetrics = Pick<
-  IPortalPagesMetrics,
+  IPortalPageMetrics,
   | 'visits'
   | 'visitors'
   | 'views'
@@ -79,14 +79,14 @@ export type PortalPagesDetailsMetrics = Pick<
   | 'visits_geo_outside_canada'
 >;
 
-export type PortalPagesHomeAggregatedData = Pick<
+export type PortalPageHomeAggregatedData = Pick<
   IPortalPages,
   '_id' | 'screen_id' | 'title' | 'url' | 'lang' | 'sector' | 'type'
 > &
   PortalPagesDetailsMetrics;
 
 export type PortalPagesHomeData = ViewData<
-  PortalPagesHomeAggregatedData[]
+  PortalPageHomeAggregatedData[]
 >;
 export interface PortalPageAggregatedData extends PortalPagesDetailsMetrics {
   visitsByDay: { date: string; visits: number }[];

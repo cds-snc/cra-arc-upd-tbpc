@@ -27,7 +27,7 @@ import { GCTasksMappingsService } from './airtable/gc-tasks-mappings.service';
 import { SeseService } from './airtable/sese.service';
 import { DuckDbModule } from '@dua-upd/duckdb';
 import { PortalPageService } from './portal-page/portal-page.service';
-import { PortalPagesMetricsService } from './portal-page-metrics/portal-page-metrics.service';
+import { PortalPageMetricsService } from './portal-page-metrics/portal-page-metrics.service';
 
 const date = dayjs().format('YYYY-MM-DD');
 const month = dayjs().format('YYYY-MM');
@@ -72,7 +72,7 @@ export class DbUpdateModule {
         GCTasksMappingsService,
         SeseService,
         PortalPageService,
-        PortalPagesMetricsService,
+        PortalPageMetricsService,
         {
           provide: AirtableClient.name,
           useFactory: () => new AirtableClient(),
@@ -105,7 +105,7 @@ export class DbUpdateModule {
         GCTasksMappingsService,
         SeseService,
         PortalPageService,
-        PortalPagesMetricsService,
+        PortalPageMetricsService,
       ],
     };
   }

@@ -4,7 +4,7 @@ import dayjs from 'dayjs';
 import utc from 'dayjs/plugin/utc';
 import { Types, type AnyBulkWriteOperation } from 'mongoose';
 import { arrayToDictionary, today } from '@dua-upd/utils-common';
-import { DbService, PortalPagesMetrics } from '@dua-upd/db';
+import { DbService, PortalPageMetrics } from '@dua-upd/db';
 import type { DateRange } from '@dua-upd/types-common';
 import {
   AdobeAnalyticsService,
@@ -50,14 +50,14 @@ const mergeMetrics = (a: Metrics, b: Metrics): Metrics => {
 };
 
 @Injectable()
-export class PortalPagesMetricsService {
+export class PortalPageMetricsService {
   constructor(
     private adobeAnalyticsService: AdobeAnalyticsService,
     private db: DbService,
     private logger: ConsoleLogger,
   ) {}
 
-  async updatePortalPagesMetrics(dateRange?: DateRange<string>): Promise<void> {
+  async updatePortalPageMetrics(dateRange?: DateRange<string>): Promise<void> {
     const range = dateRange ?? (await this.getRequiredDateRange());
 
     if (!range) {
@@ -85,14 +85,14 @@ export class PortalPagesMetricsService {
   }
 
   private async getRequiredDateRange(): Promise<DateRange<string> | null> {
-    const latestDateResult = await this.db.collections.portalPagesMetrics
+    const latestDateResult = await this.db.collections.portalPageMetrics
       .findOne({}, { date: 1 })
       .sort({ date: -1 })
       .lean()
       .exec();
     const latestDate = latestDateResult?.date
       ? dayjs.utc(latestDateResult.date)
-      : dayjs.utc('2025-01-31');
+      : dayjs.utc('2025-01-01');
     const startTime = latestDate.add(1, 'day');
     const cutoffDate = today().subtract(1, 'day');
 
@@ -185,16 +185,16 @@ export class PortalPagesMetricsService {
       },
     });
 
-    const bulkWriteOps: AnyBulkWriteOperation<PortalPagesMetrics>[] =
+    const bulkWriteOps: AnyBulkWriteOperation<PortalPageMetrics>[] =
       Object.keys(metricsByPageDate).map((id) => {
         const { date, pageId, metrics } = metricsByPageDate[id];
 
         return {
           updateOne: {
-            filter: { date, pages: pageId, language: lang },
+            filter: { date, page: pageId, language: lang },
             update: {
               $setOnInsert: { _id: new Types.ObjectId() },
-              $set: { pages: pageId, language: lang, ...metrics },
+              $set: { page: pageId, language: lang, ...metrics },
             },
             upsert: true,
           },
@@ -206,7 +206,7 @@ export class PortalPagesMetricsService {
       return;
     }
 
-    await this.db.collections.portalPagesMetrics.bulkWrite(bulkWriteOps, {
+    await this.db.collections.portalPageMetrics.bulkWrite(bulkWriteOps, {
       ordered: false,
     });
 

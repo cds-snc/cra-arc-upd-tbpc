@@ -1,13 +1,13 @@
 import { Prop, Schema, SchemaFactory } from '@nestjs/mongoose';
 import { PipelineStage, QueryFilter, Types, type Document } from 'mongoose';
-import type { IPortalPagesMetrics } from '@dua-upd/types-common';
+import type { IPortalPageMetrics } from '@dua-upd/types-common';
 import type { PortalPages } from './portal-pages.schema';
 import { ModelWithStatics } from '@dua-upd/utils-common';
 
-export type PortalPagesMetricsDocument = PortalPagesMetrics & Document;
+export type PortalPageMetricsDocument = PortalPageMetrics & Document;
 
 @Schema({ collection: 'portal_pages_metrics' })
-export class PortalPagesMetrics implements IPortalPagesMetrics {
+export class PortalPageMetrics implements IPortalPageMetrics {
   @Prop({ type: Types.ObjectId, required: true })
   _id: Types.ObjectId = new Types.ObjectId();
 
@@ -17,8 +17,8 @@ export class PortalPagesMetrics implements IPortalPagesMetrics {
   @Prop({ required: true, type: String })
   language: 'en' | 'fr' = 'en';
 
-  @Prop({ type: Types.ObjectId, ref: 'PortalPages', index: true, default: null })
-  pages: Types.ObjectId | PortalPages | null = null;
+  @Prop({ type: Types.ObjectId, ref: 'PortalPages', index: true })
+  page?: Types.ObjectId | PortalPages;
 
   @Prop({ type: Number })
   visits = 0;
@@ -95,10 +95,10 @@ export type PortalMetricsConfig<T> = {
 };
 
 export async function getAggregatedPortalPageMetrics<T>(
-  this: PortalPagesMetricsModel,
+  this: PortalPageMetricsModel,
   dateRange: string,
   selectedMetrics: (keyof T | PortalMetricsConfig<T>)[],
-  pagesFilter?: QueryFilter<PortalPagesMetrics>,
+  pageFilter?: QueryFilter<PortalPageMetrics>,
 ): Promise<T[]> {
   const [startDate, endDate] = dateRange.split('/').map((date) => new Date(date));
 
@@ -123,15 +123,15 @@ export async function getAggregatedPortalPageMetrics<T>(
   return this.aggregate<T>()
     .match({
       date: { $gte: startDate, $lte: endDate },
-      pages: { $exists: true },
-      ...(pagesFilter || {}),
+      page: { $exists: true },
+      ...(pageFilter || {}),
     } as PipelineStage.Match['$match'])
     .project({
-      pages: 1,
+      page: 1,
       ...projections,
     })
     .group({
-      _id: '$pages',
+      _id: '$page',
       ...aggregations,
     })
     .lookup({
@@ -152,17 +152,17 @@ const statics = {
   getAggregatedPortalPageMetrics,
 };
 
-export const PortalPagesMetricsSchema =
-  SchemaFactory.createForClass(PortalPagesMetrics);
+export const PortalPageMetricsSchema =
+  SchemaFactory.createForClass(PortalPageMetrics);
 
-PortalPagesMetricsSchema.statics = statics;
+PortalPageMetricsSchema.statics = statics;
 
-export type PortalPagesMetricsModel = ModelWithStatics<
-  PortalPagesMetrics,
+export type PortalPageMetricsModel = ModelWithStatics<
+  PortalPageMetrics,
   typeof statics
 >;
 
-PortalPagesMetricsSchema.index(
-  { date: 1, pages: 1, language: 1 },
-  { unique: true, partialFilterExpression: { pages: { $exists: true } } },
+PortalPageMetricsSchema.index(
+  { date: 1, page: 1, language: 1 },
+  { unique: true, partialFilterExpression: { page: { $exists: true } } },
 );

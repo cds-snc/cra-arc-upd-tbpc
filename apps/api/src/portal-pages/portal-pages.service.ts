@@ -4,11 +4,11 @@ import { Model, Types } from 'mongoose';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
 import { Cache } from 'cache-manager';
 import { compressString, decompressString } from '@dua-upd/node-utils';
-import { PortalPages, PortalPagesMetrics, Sese } from '@dua-upd/db';
-import type { PortalPagesDocument, PortalPagesMetricsModel } from '@dua-upd/db';
+import { PortalPages, PortalPageMetrics, Sese } from '@dua-upd/db';
+import type { PortalPagesDocument, PortalPageMetricsModel } from '@dua-upd/db';
 import {
   PortalPageDetailsData,
-  PortalPagesHomeAggregatedData,
+  PortalPageHomeAggregatedData,
 } from '@dua-upd/types-common';
 
 @Injectable()
@@ -16,8 +16,8 @@ export class PortalPagesService {
   constructor(
     @InjectModel(PortalPages.name, 'defaultConnection')
     private portalPagesModel: Model<PortalPagesDocument>,
-    @InjectModel(PortalPagesMetrics.name, 'defaultConnection')
-    private portalPagesMetricsModel: PortalPagesMetricsModel,
+    @InjectModel(PortalPageMetrics.name, 'defaultConnection')
+    private portalPageMetricsModel: PortalPageMetricsModel,
     @InjectModel(Sese.name, 'defaultConnection')
     private seseModel: Model<Sese>,
     @Inject(CACHE_MANAGER) private cacheManager: Cache,
@@ -31,7 +31,7 @@ export class PortalPagesService {
         cachedData &&
         ((await decompressString(cachedData)) as unknown as {
           dateRange: string;
-          dateRangeData: PortalPagesHomeAggregatedData[];
+          dateRangeData: PortalPageHomeAggregatedData[];
         }),
     );
 
@@ -187,8 +187,8 @@ export class PortalPagesService {
 
   private async getMetrics(pageId: Types.ObjectId, dateRange: string) {
     const metrics: (
-      | keyof PortalPagesMetrics
-      | { $avg: keyof PortalPagesMetrics }
+      | keyof PortalPageMetrics
+      | { $avg: keyof PortalPageMetrics }
     )[] = [
       'visits',
       'visitors',
@@ -216,10 +216,10 @@ export class PortalPagesService {
     ];
 
     const result = (
-      await this.portalPagesMetricsModel.getAggregatedPortalPageMetrics(
+      await this.portalPageMetricsModel.getAggregatedPortalPageMetrics(
         dateRange,
         metrics,
-        { pages: pageId },
+        { page: pageId },
       )
     )[0];
 
@@ -242,11 +242,11 @@ export class PortalPagesService {
   ) {
     const [startDate, endDate] = dateRange.split('/').map((d) => new Date(d));
 
-    return await this.portalPagesMetricsModel
-      .aggregate<PortalPagesMetrics>([
+    return await this.portalPageMetricsModel
+      .aggregate<PortalPageMetrics>([
         {
           $match: {
-            pages: page._id,
+            page: page._id,
             date: { $gte: startDate, $lte: endDate },
           },
         },

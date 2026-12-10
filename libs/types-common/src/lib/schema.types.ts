@@ -198,11 +198,11 @@ export type PortalPageType =
   | 'applications'
   | 'ams-cms';
 
-export interface IPortalPagesMetrics {
+export interface IPortalPageMetrics {
   _id: Types.ObjectId;
   date: Date;
   language: 'en' | 'fr';
-  pages: Types.ObjectId | IPortalPages | null;
+  page?: Types.ObjectId | IPortalPages;
   visits: number;
   visitors: number;
   views: number;

@@ -98,7 +98,7 @@ export class PortalPageService {
       start: dayjs
         .utc(
           (
-            await this.db.collections.portalPagesMetrics
+            await this.db.collections.portalPageMetrics
               .findOne({})
               .sort({ date: -1 })
               .lean()

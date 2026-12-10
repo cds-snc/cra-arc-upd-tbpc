@@ -38,9 +38,9 @@ import {
   type FeedbackModel,
   type PageModel,
   PortalPages,
-  PortalPagesMetrics,
+  PortalPageMetrics,
   Sese,
-  type PortalPagesMetricsModel
+  type PortalPageMetricsModel
 } from './db.schemas';
 import {
   arrayToDictionary,
@@ -100,7 +100,7 @@ export class DbService implements OnApplicationBootstrap, OnApplicationShutdown 
     gcTasksMappings: this.gcTasksMappings,
     portalPages: this.portalPages,
     sese: this.sese,
-    portalPagesMetrics: this.portalPagesMetrics,
+    portalPageMetrics: this.portalPageMetrics,
   } as const;
 
   readonly views = {
@@ -169,8 +169,8 @@ export class DbService implements OnApplicationBootstrap, OnApplicationShutdown 
     private portalPages: Model<PortalPages>,
     @InjectModel(Sese.name, 'defaultConnection')
     private sese: Model<Sese>,
-    @InjectModel(PortalPagesMetrics.name, 'defaultConnection')
-    private portalPagesMetrics: PortalPagesMetricsModel,
+    @InjectModel(PortalPageMetrics.name, 'defaultConnection')
+    private portalPageMetrics: PortalPageMetricsModel,
     @InjectConnection('defaultConnection')
     private connection: Connection,
   ) {}

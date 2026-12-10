@@ -45,7 +45,7 @@ import { AnnotationsService } from './airtable/annotations.service';
 import { GCTasksMappingsService } from './airtable/gc-tasks-mappings.service';
 import { SeseService } from './airtable/sese.service';
 import { PortalPageService } from './portal-page/portal-page.service';
-import { PortalPagesMetricsService } from './portal-page-metrics/portal-page-metrics.service';
+import { PortalPageMetricsService } from './portal-page-metrics/portal-page-metrics.service';
 
 @Injectable()
 export class DbUpdateService {
@@ -79,7 +79,7 @@ export class DbUpdateService {
     private pagesListModel: Model<PagesListDocument>,
     private urlsService: UrlsService,
     private portalPageService: PortalPageService,
-    private portalPagesMetricsService: PortalPagesMetricsService,
+    private portalPageMetricsService: PortalPageMetricsService,
   ) {
     this.logger.setContext('DbUpdater');
 
@@ -226,8 +226,8 @@ export class DbUpdateService {
           ),
         );
 
-      await this.portalPagesMetricsService
-        .updatePortalPagesMetrics()
+      await this.portalPageMetricsService
+        .updatePortalPageMetrics()
         .catch((err) => this.logger.error(err.stack));
 
       await this.pagesService
