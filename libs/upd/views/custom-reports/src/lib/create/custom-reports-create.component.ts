@@ -31,10 +31,10 @@ import {
 } from '@dua-upd/upd-components';
 import { NgbTooltipModule } from '@ng-bootstrap/ng-bootstrap';
 import {
-  type AADimensionName,
-  type AAMetricName,
   type AAQueryDateStart,
   type AAQueryDateEnd,
+  type AADimensionName,
+  type AAMetricName,
   type ColumnConfig,
   type ReportCreateResponse,
   type ReportConfig,
@@ -61,20 +61,20 @@ interface QueryParams {
 }
 
 @Component({
-    selector: 'dua-upd-custom-reports-create',
-    imports: [
-        CommonModule,
-        UpdComponentsModule,
-        TranslateModule,
-        ClipboardModule,
-        I18nModule,
-        NgbTooltipModule,
-    ],
-    templateUrl: './custom-reports-create.component.html',
-    styleUrls: ['./custom-reports-create.component.scss'],
-    providers: [ApiService, I18nFacade],
-    encapsulation: ViewEncapsulation.None,
-    standalone: true,
+  selector: 'dua-upd-custom-reports-create',
+  imports: [
+    CommonModule,
+    UpdComponentsModule,
+    TranslateModule,
+    ClipboardModule,
+    I18nModule,
+    NgbTooltipModule,
+  ],
+  templateUrl: './custom-reports-create.component.html',
+  styleUrls: ['./custom-reports-create.component.scss'],
+  providers: [ApiService, I18nFacade],
+  encapsulation: ViewEncapsulation.None,
+  standalone: true,
 })
 export class CustomReportsCreateComponent {
   private router = inject(Router);
@@ -393,10 +393,20 @@ export class CustomReportsCreateComponent {
       value: 'dyf_no',
       description: 'tooltip-dyfno-cb',
     },
+    {
+      label: 'UTM Instances',
+      value: 'utm_instances',
+      description: 'tooltip-utm-tracking-cb',
+    },
   ];
 
   reportDimensions = [
     { label: 'None', value: '', description: 'tooltip-none-rb' },
+    {
+      label: 'UTM Report',
+      value: 'utm',
+      description: 'tooltip-utm-report-rb',
+    },
     {
       label: 'Device type',
       value: 'device_type',
@@ -435,20 +445,18 @@ export class CustomReportsCreateComponent {
     const initialGranularity = this.selectedGranularity();
     let granularityChanged = false;
 
-    effect(
-      () => {
-        const granularity = this.selectedGranularity();
+    effect(() => {
+      const granularity = this.selectedGranularity();
 
-        // resetCalendar was firing on initial load, so we need to check if the granularity actually changed
-        if (!granularityChanged && initialGranularity !== granularity) {
-          granularityChanged = true;
-        }
-
-        if (granularityChanged) {
-          this.calendarComponent?.resetCalendar();
-        }
+      // resetCalendar was firing on initial load, so we need to check if the granularity actually changed
+      if (!granularityChanged && initialGranularity !== granularity) {
+        granularityChanged = true;
       }
-    );
+
+      if (granularityChanged) {
+        this.calendarComponent?.resetCalendar();
+      }
+    });
 
     effect(() => {
       sessionStorage.setItem(
@@ -476,7 +484,15 @@ export class CustomReportsCreateComponent {
     this.reportDimensions.find(
       (d) => d.value === this.storageConfig?.breakdownDimension,
     ) || this.reportDimensions[0];
-  stateMetrics: string[] = this.storageConfig?.metrics || [];
+  stateMetrics: string[] = this.selectedReportMetrics();
+  availableMetrics = computed(() =>
+    this.reportMetrics.map((metric) => ({
+      ...metric,
+      disabled:
+        this.selectedReportDimensions() === 'utm' &&
+        metric.value !== 'utm_instances',
+    })),
+  );
   stateCalendarDates?: Date[] =
     this.storageConfig?.dateRange &&
     dateRangeToCalendarDates(this.storageConfig.dateRange);
@@ -780,6 +796,15 @@ export class CustomReportsCreateComponent {
 
   selectDimension(dimension: string) {
     this.selectedReportDimensions.set(dimension);
+
+    this.stateDimension =
+      this.reportDimensions.find((option) => option.value === dimension) ||
+      this.reportDimensions[0];
+
+    if (dimension === 'utm') {
+      this.selectedReportMetrics.set(['utm_instances']);
+      this.stateMetrics = ['utm_instances'];
+    }
   }
 
   selectGranularity(granularity: 'day' | 'week' | 'month' | 'none' | null) {
@@ -789,6 +814,7 @@ export class CustomReportsCreateComponent {
   selectMetrics(metrics: string[]) {
     // not typesafe: ensure the values passed to checkboxes are valid
     this.selectedReportMetrics.set(metrics as AAMetricName[]);
+    this.stateMetrics = metrics;
   }
 
   setIsGrouped(isGrouped: boolean) {

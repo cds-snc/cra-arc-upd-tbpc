@@ -34,7 +34,7 @@ export class FlowService {
   ): Promise<PageFlowData[]> {
     const query: AAQueryConfig = {
       dateRange,
-      metricNames: ['occurences'],
+      metricNames: ['occurrences'],
       dimensionName: 'url_last_255',
       urls,
       direction,

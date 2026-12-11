@@ -11,7 +11,10 @@ import { minutes } from '@dua-upd/utils-common';
 import type { ReportConfig } from '@dua-upd/types-common';
 import { CustomReportsCache } from './custom-reports.cache';
 import { ChildJobMetadata } from './custom-reports.service';
-import { processResults } from './custom-reports.strategies';
+import {
+  fetchUtmReportHierarchy,
+  processResults,
+} from './custom-reports.strategies';
 
 type ReportCreationMetadata = {
   id: string;
@@ -81,7 +84,12 @@ export class FetchAndProcessDataProcessor extends WorkerHost {
     try {
       const { config, query, dataPoints } = job.data;
 
-      const queryResults = await this.aaClient.execute(createQuery(query));
+      const queryResults =
+        query.dimensionName === 'utm'
+          ? await fetchUtmReportHierarchy(query, (aaQuery) =>
+              this.aaClient.execute(aaQuery),
+            )
+          : await this.aaClient.execute(createQuery(query));
 
       const updates = processResults(config, query, dataPoints, queryResults);
 

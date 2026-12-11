@@ -7,6 +7,7 @@ import {
 import type {
   AAMetricName,
   AAMetricsConfig,
+  AAReportMetricId,
   AADimensionName,
   AAReportDimensionId,
 } from '@dua-upd/types-common';
@@ -21,7 +22,7 @@ export const metricsConfig = (
   );
 };
 
-export const metricToFriendlyName = (metric: AAMetricName) =>
+export const metricToFriendlyName = (metric: AAReportMetricId) =>
   metricNamesMap[metric];
 
 export const dimension = (dimension: AADimensionName): AAReportDimensionId =>

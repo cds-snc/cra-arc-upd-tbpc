@@ -7,15 +7,22 @@ import {
 import { keys, union } from 'rambdax';
 import { CustomReportsMetrics, DbService } from '@dua-upd/db';
 import { queryDateFormat } from '@dua-upd/node-utils';
-import type { AAResponseBody } from '@dua-upd/node-utils';
 import type {
+  AAResponseBody,
+  AdobeAnalyticsReportQuery,
+} from '@dua-upd/node-utils';
+import type {
+  AADimensionId,
   AADimensionName,
   AAMetricName,
   AAQueryConfig,
   AAQueryDateRange,
   DimensionMetrics,
   ReportConfig,
+  UtmDimensionValue,
+  UtmHierarchyNode,
 } from '@dua-upd/types-common';
+import { dimensions } from '@dua-upd/types-common';
 import {
   arrayToDictionary,
   chunkMap,
@@ -23,6 +30,7 @@ import {
 } from '@dua-upd/utils-common';
 import type { ReportDataPoint } from './custom-reports.service';
 import { createHash } from 'crypto';
+import { createUtmQuery } from '@dua-upd/adobe-analytics';
 
 // todo: refactor all the strategy stuff...
 
@@ -129,18 +137,15 @@ export function dataPointToBulkInsert(
 
   const normalizedUrls = (urls ?? []).map((url) => String(url)).sort();
 
-  const urlsHash =
-    normalizedUrls.length
-    ? createHash('md5')
-        .update(JSON.stringify(normalizedUrls))
-        .digest('hex')
-      : undefined;
+  const urlsHash = normalizedUrls.length
+    ? createHash('md5').update(JSON.stringify(normalizedUrls)).digest('hex')
+    : undefined;
 
-   const filter = grouped
-     ? { urlsHash, ...datesGroupedGranularity }
-     : { url, ...datesGroupedGranularity };
- 
-   const _urls = grouped ? { urls: normalizedUrls, urlsHash } : { url };
+  const filter = grouped
+    ? { urlsHash, ...datesGroupedGranularity }
+    : { url, ...datesGroupedGranularity };
+
+  const _urls = grouped ? { urls: normalizedUrls, urlsHash } : { url };
 
   return {
     updateOne: {
@@ -185,6 +190,97 @@ export function processResults(
   return getStrategy(config).toDbUpdates(dataPoints, query, results);
 }
 
+export function parseUtmDimensionRows(
+  results: AAResponseBody,
+): UtmDimensionValue[] {
+  const { columnIds } = results.columns;
+
+  return results.rows.flatMap((row) =>
+    row.data.flatMap((utm_instances, index) =>
+      typeof utm_instances === 'number' && utm_instances > 0
+        ? [
+            {
+              parentColumnId: columnIds[index],
+              itemId: row.itemId,
+              value: row.value,
+              utm_instances,
+            },
+          ]
+        : [],
+    ),
+  );
+}
+
+export async function fetchUtmReportHierarchy(
+  config: AAQueryConfig,
+  execute: (query: AdobeAnalyticsReportQuery) => Promise<AAResponseBody>,
+): Promise<AAResponseBody> {
+  const discoverChildren = async (
+    parents: UtmHierarchyNode[],
+    dimension: AADimensionId,
+    field: keyof Pick<
+      UtmHierarchyNode,
+      'campaign' | 'sourceMediumContent' | 'term'
+    >,
+  ): Promise<UtmHierarchyNode[]> => {
+    const children: UtmHierarchyNode[] = [];
+
+    for (let offset = 0; offset < parents.length; offset += 100) {
+      const parentBatch = parents.slice(offset, offset + 100);
+      const queries = parentBatch.map((parent, index) => ({
+        columnId: `utm-parent-${offset + index}`,
+        parent,
+        parentFilters: parent.parentFilters,
+      }));
+      const query = createUtmQuery(config, dimension, queries);
+      const results = await execute(query);
+      const queriesByColumnId = arrayToDictionary(queries, 'columnId');
+      const values = parseUtmDimensionRows(results);
+
+      for (const value of values) {
+        const parent = queriesByColumnId[value.parentColumnId]?.parent;
+
+        if (!parent) continue;
+
+        const node: UtmHierarchyNode = {
+          ...parent,
+          [field]: value.value,
+          parentFilters: [
+            ...parent.parentFilters,
+            { dimension, itemId: value.itemId },
+          ],
+          utm_instances: value.utm_instances,
+        };
+
+        children.push(node);
+      }
+    }
+
+    return children;
+  };
+  
+  let nodes: UtmHierarchyNode[] = [{ parentFilters: [], utm_instances: 0 }];
+
+  nodes = await discoverChildren(nodes, dimensions.utm, 'campaign');
+  nodes = await discoverChildren(
+    nodes,
+    'variables/evar30',
+    'sourceMediumContent',
+  );
+  nodes = await discoverChildren(nodes, 'variables/evar34', 'term');
+
+  return {
+    columns: { columnIds: ['utm_instances'] },
+    rows: nodes.map(
+      ({ campaign, sourceMediumContent, term, utm_instances }) => {
+        const value = [campaign, sourceMediumContent, term].join('|');
+
+        return { itemId: value, value, data: [utm_instances] };
+      },
+    ),
+  } as AAResponseBody;
+}
+
 export interface QueryResultsProcessor<ParsedData> {
   parseQueryResults(query: AAQueryConfig, results: AAResponseBody): ParsedData;
   dataPointToMetrics(
@@ -193,8 +289,9 @@ export interface QueryResultsProcessor<ParsedData> {
   ): mongo.MatchKeysAndValues<CustomReportsMetrics>;
 }
 
-export interface NoDimensionQueryResultsProcessor<ParsedData>
-  extends QueryResultsProcessor<ParsedData> {
+export interface NoDimensionQueryResultsProcessor<
+  ParsedData,
+> extends QueryResultsProcessor<ParsedData> {
   toDbUpdates(
     dataPoints: ReportDataPoint[],
     query: AAQueryConfig,

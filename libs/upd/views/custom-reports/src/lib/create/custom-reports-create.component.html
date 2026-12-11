@@ -473,7 +473,7 @@
 
               <upd-checkbox
                 [id]="'metrics'"
-                [items]="reportMetrics"
+                [items]="availableMetrics()"
                 [selectedItems]="stateMetrics"
                 [invalid]="validationTriggered && !areMetricsValid()"
                 (selectedItemsChange)="selectMetrics($event); resetValidation()"

@@ -1,3 +1,4 @@
+import { CommonModule } from '@angular/common';
 import { HttpClient } from '@angular/common/http';
 import {
   Component,
@@ -46,7 +47,7 @@ interface ConfigData {
 
 @Component({
   selector: 'dua-upd-custom-reports-report',
-  imports: [I18nModule, UpdComponentsModule, ProgressBarModule],
+  imports: [CommonModule, I18nModule, UpdComponentsModule, ProgressBarModule],
   templateUrl: './custom-reports-report.component.html',
   styleUrls: ['./custom-reports-report.component.scss'],
   styles: [
@@ -141,10 +142,18 @@ export class CustomReportsReportComponent implements OnInit {
   // todo: derive proper colConfig
   columns: Signal<ColumnConfig[]> = computed(() => {
     const data = this.data();
+    const selectedMetrics: string[] = this.metrics();
 
     if (!data?.length) return [];
 
-    return Object.keys(data[0]).map(
+    const dataKeys = Object.keys(data[0]);
+
+    const keys = [
+      ...dataKeys.filter((key) => !selectedMetrics.includes(key)),
+      ...selectedMetrics.filter((key) => dataKeys.includes(key)),
+    ];
+
+    return keys.map(
       (key) =>
         ({
           field: key,
@@ -158,13 +167,14 @@ export class CustomReportsReportComponent implements OnInit {
                   'dyf_no',
                   'dyf_yes',
                   'dyf_submit',
+                  'utm_instances',
                 ].includes(key)
               ? { pipe: 'number' }
-              : ['bouncerate'].includes(key)
+              : key === 'bouncerate'
                 ? { pipe: 'percent' }
-                : ['average_time_spent'].includes(key)
+                : key === 'average_time_spent'
                   ? { pipe: 'secondsToMinutes' }
-                  : []),
+                  : {}),
           translate: true,
         }) as ColumnConfig,
     );

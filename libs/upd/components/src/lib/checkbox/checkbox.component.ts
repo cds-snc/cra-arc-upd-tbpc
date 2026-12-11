@@ -8,7 +8,7 @@ import { Required } from '@dua-upd/utils-common';
     standalone: false
 })
 export class CheckboxComponent<
-  T extends { value: string; label: string; description: string },
+  T extends { value: string; label: string; description: string; disabled: boolean },
 > {
   @Input() showSelectAll = false;
   @Input() items: T[] = [];

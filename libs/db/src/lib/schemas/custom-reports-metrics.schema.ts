@@ -58,27 +58,22 @@ export class CustomReportsMetrics implements ICustomReportsMetrics {
   metrics: ICustomReportsMetrics['metrics'] = {};
 
   // for breakdowns by dimension
-  @Prop({ type: MongooseSchema.Types.Mixed, required: false})
+  @Prop({ type: MongooseSchema.Types.Mixed, required: false })
   metrics_by: ICustomReportsMetrics['metrics_by'] = {};
 
   static async getMetrics(
     this: Model<CustomReportsMetrics>,
     config: ReportConfig<Date>,
   ): Promise<CustomReportsMetrics[]> {
+    const normalizedUrls = (config.urls || []).map((url) => String(url)).sort();
 
-
-  const normalizedUrls = (config.urls || []).map((url) => String(url)).sort();
-
-  const urlsHash =
-    normalizedUrls.length
-      ? createHash('md5')
-        .update(JSON.stringify(normalizedUrls))
-        .digest('hex')
+    const urlsHash = normalizedUrls.length
+      ? createHash('md5').update(JSON.stringify(normalizedUrls)).digest('hex')
       : undefined;
 
-   const urls = config.grouped
-     ? { urlsHash }
-     : { url: { $in: normalizedUrls } };
+    const urls = config.grouped
+      ? { urlsHash }
+      : { url: { $in: normalizedUrls } };
 
     const defaultQuery = {
       startDate: {
@@ -145,30 +140,47 @@ export class CustomReportsMetrics implements ICustomReportsMetrics {
       const url = grouped ? {} : { url: document.url };
 
       if (breakdownDimension) {
-        const dimensionMetrics = map(
-          filterDimensionMetrics,
-          document.metrics_by?.[breakdownDimension] || [],
-        ) as DimensionMetrics[];
+        const dimensionMetrics =
+          breakdownDimension === 'utm'
+            ? (document.metrics_by?.utm || []).map(
+                ({ dimensionValue, utm_instances }) => {
+                  const [campaign, sourceMediumContent, term] =
+                    dimensionValue.split('|');
 
-        return dimensionMetrics.map(
-          ({ dimensionValue, ...dimensionMetrics }) => {
-            const row = {
-              ...dates,
-              ...url,
-              [breakdownDimension]: dimensionValue,
-              ...dimensionMetrics,
-            };
+                  return {
+                    utm_campaign: campaign,
+                    utm_source_medium_content: sourceMediumContent,
+                    utm_term: term,
+                    utm_instances,
+                  };
+                },
+              )
+            : (
+                map(
+                  filterDimensionMetrics,
+                  document.metrics_by?.[breakdownDimension] || [],
+                ) as DimensionMetrics[]
+              ).map(({ dimensionValue, ...dimensionMetrics }) => ({
+                [breakdownDimension]: dimensionValue,
+                ...dimensionMetrics,
+              }));
 
-            // fill in missing values with null
-            for (const metric of metrics) {
-              if (isNullish(row[metric])) {
-                row[metric] = null;
-              }
+        return dimensionMetrics.map((dimensionMetrics) => {
+          const row = {
+            ...dates,
+            ...url,
+            ...dimensionMetrics,
+          };
+
+          // fill in missing values with null
+          for (const metric of metrics) {
+            if (isNullish(row[metric])) {
+              row[metric] = null;
             }
+          }
 
-            return row;
-          },
-        );
+          return row;
+        });
       }
 
       const docMetrics: Metrics = filterMetrics(document.metrics || {});
@@ -200,6 +212,27 @@ export class CustomReportsMetrics implements ICustomReportsMetrics {
 
       const dateCompare = aDate.getTime() - bDate.getTime();
       const urlCompare = a.url?.localeCompare(b.url);
+
+      if (breakdownDimension === 'utm') {
+        const campaignCompare = String(a.utm_campaign ?? '').localeCompare(
+          String(b.utm_campaign ?? ''),
+        );
+        const sourceCompare = String(
+          a.utm_source_medium_content ?? '',
+        ).localeCompare(String(b.utm_source_medium_content ?? ''));
+        const termCompare = String(a.utm_term ?? '').localeCompare(
+          String(b.utm_term ?? ''),
+        );
+
+        return (
+          dateCompare ||
+          urlCompare ||
+          campaignCompare ||
+          sourceCompare ||
+          termCompare
+        );
+      }
+
       const breakdownCompare = a[breakdownDimension]?.localeCompare(
         b[breakdownDimension],
       );

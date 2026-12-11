@@ -1,12 +1,14 @@
 import { AdobeAnalyticsQueryBuilder } from '@dua-upd/node-utils';
-import {
-  defaultQuerySettings,
-} from '@dua-upd/types-common';
+import { defaultQuerySettings } from '@dua-upd/types-common';
 import type {
+  AADimensionId,
   AAQueryConfig,
   Direction,
+  ReportFilter,
   ReportSettings,
+  UtmParentQuery,
 } from '@dua-upd/types-common';
+import { metrics } from '@dua-upd/types-common';
 import { dimension, metricsConfig } from './adobe-analytics.config';
 
 export function createQuery(config: AAQueryConfig) {
@@ -15,20 +17,28 @@ export function createQuery(config: AAQueryConfig) {
   const { dateRange, metricNames, dimensionName, urls, direction, limit } =
     config;
 
-  const settings: ReportSettings = limit
+  const isUtm = dimensionName === 'utm';
+
+  const settings: ReportSettings = isUtm
     ? {
-        nonesBehavior: 'return-nones',
+        nonesBehavior: 'exclude-nones',
         countRepeatInstances: true,
-        limit,
+        limit: 50000,
       }
-    : defaultQuerySettings;
+    : limit
+      ? {
+          nonesBehavior: 'return-nones',
+          countRepeatInstances: true,
+          limit,
+        }
+      : defaultQuerySettings;
 
   const segmentDefinition =
-    direction !== 'focal' && direction
+    direction !== 'focal' && direction && !isUtm
       ? createFlowSegment(direction, urls)
       : createUrlSegment(urls, direction);
 
-  const query = queryBuilder
+  return queryBuilder
     .setDimension(dimension(dimensionName))
     .setMetrics(metricsConfig(metricNames))
     .setGlobalFilters([
@@ -44,8 +54,36 @@ export function createQuery(config: AAQueryConfig) {
     ])
     .setSettings(settings)
     .build();
+}
 
-  return query;
+export function createUtmQuery(
+  config: AAQueryConfig,
+  utmDimension: AADimensionId,
+  parents: UtmParentQuery[],
+) {
+  const metricFilters: ReportFilter[] = [];
+
+  const utmMetrics = parents.map(({ columnId, parentFilters }) => {
+    const filters = parentFilters.map(({ dimension, itemId }) => {
+      const id = `utm-parent-${metricFilters.length}`;
+
+      metricFilters.push({ id, type: 'breakdown', dimension, itemId });
+
+      return id;
+    });
+
+    return {
+      id: metrics.utm_instances,
+      columnId,
+      ...(filters.length ? { filters } : {}),
+    };
+  });
+
+  return {
+    ...createQuery(config),
+    dimension: utmDimension,
+    metricContainer: { metrics: utmMetrics, metricFilters },
+  };
 }
 
 export function createFlowSegment(

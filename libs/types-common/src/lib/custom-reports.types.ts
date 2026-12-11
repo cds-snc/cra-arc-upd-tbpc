@@ -45,16 +45,21 @@ export const metrics = {
   dyf_no: 'metrics/event84',
   bouncerate: 'metrics/bouncerate',
   nav_menu_initiated: 'metrics/event69',
-  occurences: 'metrics/occurrences',
+  occurrences: 'metrics/occurrences',
+  utm_instances: 'metrics/evar31instances',
 } as const satisfies MetricsConfig;
-
-export const metricNamesMap = Object.fromEntries(
-  Object.entries(metrics).map(([key, value]) => [value, key]),
-);
 
 export type AAMetricName = keyof typeof metrics;
 export type AAReportMetricId = (typeof metrics)[AAMetricName];
 export type AAMetricsConfig = Partial<typeof metrics>;
+export type MetricNamesMap = {
+  readonly [K in keyof typeof metrics as (typeof metrics)[K]]: K;
+};
+
+export const metricNamesMap = Object.fromEntries(
+  Object.entries(metrics).map(([key, value]) => [value, key]),
+) as MetricNamesMap;
+
 export type DimensionsConfig = { [prop: string]: AADimensionId };
 
 export const dimensions = {
@@ -71,16 +76,19 @@ export const dimensions = {
   device_type: 'variables/evar4',
   prev_page: 'variables/evar19.1',
   url_last_255: 'variables/evar22',
+  utm: 'variables/evar31',
   none: '',
-  '': '',
 } as const satisfies DimensionsConfig;
-
-export const dimensionNamesMap = Object.fromEntries(
-  Object.entries(dimensions).map(([key, value]) => [value, key]),
-);
 
 export type AADimensionName = keyof typeof dimensions;
 export type AAReportDimensionId = (typeof dimensions)[AADimensionName];
+export type DimensionNamesMap = {
+  readonly [K in keyof typeof dimensions as (typeof dimensions)[K]]: K;
+};
+
+export const dimensionNamesMap = Object.fromEntries(
+  Object.entries(dimensions).map(([key, value]) => [value, key]),
+) as DimensionNamesMap;
 
 export type ReportGranularity = 'day' | 'week' | 'month' | 'none';
 
@@ -145,6 +153,34 @@ export type ReportStatus = {
 
 export type DimensionMetrics = { dimensionValue: string } & {
   [metric in AAMetricName]?: number;
+};
+
+export type UtmReportDimensionValue = {
+  itemId: string;
+  value: string;
+};
+
+export type UtmParentFilter = {
+  dimension: AADimensionId;
+  itemId: string;
+};
+
+export type UtmParentQuery = {
+  columnId: string;
+  parentFilters: UtmParentFilter[];
+};
+
+export type UtmDimensionValue = UtmReportDimensionValue & {
+  parentColumnId: string;
+  utm_instances: number;
+};
+
+export type UtmHierarchyNode = {
+  campaign?: string;
+  sourceMediumContent?: string;
+  term?: string;
+  parentFilters: UtmParentFilter[];
+  utm_instances: number;
 };
 
 export type ICustomReportsMetrics = {
