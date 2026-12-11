@@ -38,19 +38,6 @@ export type DateRangeOption = {
       <span class="text-secondary ps-2 pe-0 text-nowrap dates-header-week">
         <strong>{{ displayFormatComparisonDateRange$ | async }}</strong>
       </span>
-      <button
-        type="button"
-        class="btn material-icons comparison-info-button"
-        [ngbPopover]="'comparison_dates_description' | translate"
-        [popoverTitle]="'comparison_dates_title' | translate"
-        [attr.aria-label]="'comparison_dates_title' | translate"
-        placement="top"
-        triggers="click"
-        container="body"
-        [autoClose]="'outside'"
-      >
-        info_outline
-      </button>
     </div>
   `,
     styleUrls: ['./date-selector.component.css'],
