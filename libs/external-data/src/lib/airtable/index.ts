@@ -20,6 +20,7 @@ import {
   AnnotationsData,
   ReportsData,
   GCTasksMappingsData,
+  SESEData,
 } from './types';
 import { markdownToPlainText, markdownToSanitizedHtml } from '@dua-upd/utils-common';
 
@@ -590,6 +591,25 @@ export class AirtableClient {
           theme: fields['Theme'],
         };
       }) as FeedbackData[];
+  }
+
+  async getSESE(lastUpdatedDate?: AbstractDate): Promise<SESEData[]> {
+    const params = lastUpdatedDate
+      ? {
+          filterByFormula: createLastUpdatedFilterFormula(lastUpdatedDate),
+        }
+      : {};
+    const query = this.createQuery(this.bases.SESE, 'SESE errors', params);
+
+    return (await this.selectAll(query)).map(({ id, fields }) => ({
+      airtable_id: id,
+      id: fields['SESE ID'],
+      sub_product_id: fields['Sub product ID'],
+      error_number: fields['Error number'],
+      product_name: fields['Product name'],
+      sub_product_name: fields['Sub product name'],
+      status: fields['Status'],
+    })) as SESEData[];
   }
 
   async getTasksTopicsMap() {

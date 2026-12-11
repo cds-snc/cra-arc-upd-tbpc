@@ -139,6 +139,16 @@ export interface FeedbackData {
   theme?: string;
 }
 
+export interface SESEData {
+  airtable_id: string;
+  id?: number;
+  sub_product_id?: number;
+  error_number?: string;
+  product_name?: string;
+  sub_product_name?: string;
+  status?: string[];
+}
+
 export interface PageListData {
   url: string;
   title: string;

@@ -6,6 +6,8 @@ import type {
   TopCalldriverTopics,
   IPage,
   IPageMetrics,
+  IPortalPages,
+  IPortalPageMetrics,
   ITask,
   IUxTest,
   IReadability,
@@ -50,10 +52,68 @@ export interface EntityDetailsData<T> extends ViewData<T> {
   title: string;
 }
 
+export type PortalPagesDetailsMetrics = Pick<
+  IPortalPageMetrics,
+  | 'visits'
+  | 'visitors'
+  | 'views'
+  | 'average_time_spent'
+  | 'visits_device_other'
+  | 'visits_device_desktop'
+  | 'visits_device_mobile'
+  | 'visits_device_tablet'
+  | 'visits_geo_ab'
+  | 'visits_geo_bc'
+  | 'visits_geo_mb'
+  | 'visits_geo_nb'
+  | 'visits_geo_nl'
+  | 'visits_geo_ns'
+  | 'visits_geo_nt'
+  | 'visits_geo_nu'
+  | 'visits_geo_on'
+  | 'visits_geo_pe'
+  | 'visits_geo_qc'
+  | 'visits_geo_sk'
+  | 'visits_geo_yt'
+  | 'visits_geo_us'
+  | 'visits_geo_outside_canada'
+>;
+
+export type PortalPageHomeAggregatedData = Pick<
+  IPortalPages,
+  '_id' | 'screen_id' | 'title' | 'url' | 'lang' | 'sector' | 'type'
+> &
+  Pick<IPortalPageMetrics, 'visits'>;
+
+export type PortalPagesHomeData = ViewData<
+  PortalPageHomeAggregatedData[]
+>;
+export interface PortalPageAggregatedData extends PortalPagesDetailsMetrics {
+  visitsByDay: { date: string; visits: number }[];
+}
+
+export interface PortalPageSeseData {
+  _id: string;
+  airtable_id: string;
+  id?: number;
+  sub_product_id?: number;
+  error_number?: string;
+  product_name?: string;
+  sub_product_name?: string;
+  status?: string[];
+}
+
+export type PortalPageDetailsData =
+  EntityDetailsData<PortalPageAggregatedData> &
+    Pick<IPortalPages, 'screen_id' | 'url' | 'lang' | 'sector' | 'type'> & {
+      sese: PortalPageSeseData[];
+    };
+
 export type PagesHomeAggregatedData = Pick<IPage, '_id' | 'url' | 'title'> & {
   visits: number;
   pageStatus?: PageStatus;
   archivedStatus?: ArchivedStatus;
+  pageArchivedStatusLabel?: (PageStatus | ArchivedStatus)[]
 };
 export type PagesHomeData = ViewData<PagesHomeAggregatedData[]>;
 
@@ -548,6 +608,8 @@ export type ArchivedStatus = 'Archived' | 'Not archived';
 
 // export type PageArchivedStatus = PageStatus | ArchivedStatus;
 export type PageArchivedStatus = 'Live' | '404' | 'Redirected' | 'Archived' | 'Not archived';
+
+export type LanguageStatus = 'en' | 'fr';
 
 export type ProjectType = 'COPS' | 'WOS_COPS';
 

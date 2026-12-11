@@ -29,6 +29,8 @@ import {
 } from '@dua-upd/node-utils';
 import {
   createActivityMapQuery,
+  createBatchedPortalPageUrlsQueries,
+  createBatchedPortalPageTitlesQueries,
   createCXTasksQuery,
   createInternalSearchQuery,
   createOverallMetricsQuery,
@@ -38,6 +40,8 @@ import {
   createPhrasesSearchedOnPageQuery,
   createPageUrlItemIdsQuery,
   createWhereVisitorsCameFromQuery,
+  createSecurePortalPageIdItemIdsQuery,
+  type PortalIdDimension,
 } from './queries';
 import { singleDatesFromDateRange, withRetry } from '../utils';
 
@@ -270,6 +274,151 @@ export class AdobeAnalyticsClient {
           return [...parsedResults, newDailyData];
         }, [] as Partial<Overall>[])
     );
+  }
+
+  async getPortalScreenItemIds(
+    dateRange: DateRange<string>,
+    options?: {
+      settings?: ReportSettings;
+      search?: ReportSearch;
+      postProcess?: (data: Partial<PageMetrics[]>) => unknown | void;
+      segment?: string;
+      lang?: 'en' | 'fr';
+      idDimension?: PortalIdDimension;
+    },
+  ) {
+    if (!this.client || this.clientTokenIsExpired()) {
+      await this.initClient();
+    }
+
+    const itemIdsQuery = createSecurePortalPageIdItemIdsQuery(
+      dateRange,
+      options,
+    );
+    const results = await this.client.getReport(itemIdsQuery);
+
+    const { columnIds } = results.body.columns;
+
+    return results.body.rows.reduce((parsedResults, row) => {
+      // build up results object using columnIds as keys
+      const newPageMetricsData = row.data.reduce(
+        (rowValues, value, index) => {
+          const columnId = columnIds[index];
+          rowValues[columnId] = value;
+          return rowValues;
+        },
+        {
+          value: row.value,
+          itemid_secureportal: row.itemId,
+        },
+      );
+
+      return [...parsedResults, newPageMetricsData];
+    }, []);
+  }
+
+  async getPortalPageTitle(
+    dateRange: DateRange<string>,
+    itemIds: string[],
+    options?: {
+      settings?: ReportSettings;
+      search?: ReportSearch;
+      postProcess?: (data: Partial<PageMetrics[]>) => unknown | void;
+      segment?: string;
+      lang?: 'en' | 'fr';
+      idDimension?: PortalIdDimension;
+    },
+  ) {
+    if (!this.client || this.clientTokenIsExpired()) {
+      await this.initClient();
+    }
+
+    console.log(
+      `Getting ${options?.lang} portal page title for ${dateRange.start}/${dateRange.end}`,
+    );
+
+    const portalPageTitleQueries = createBatchedPortalPageTitlesQueries(
+      dateRange,
+      itemIds,
+      options,
+    );
+
+    const date = new Date(dateRange.start + 'Z');
+
+    const results = [];
+
+    for (const portalPageTitleQuery of portalPageTitleQueries) {
+      const result = await this.executeQueryWithRetry(portalPageTitleQuery, {
+        resultsParser: (columnIds, rows) => {
+          return sortArrayDesc(seperateArray(rows))
+            .map((row) => row.map((v) => ({ link: v.value, visits: v.data })))
+            .reduce(
+              (rowValues, value, index) => {
+                rowValues[columnIds[index]] = value;
+                return rowValues;
+              },
+              { date },
+            );
+        },
+      });
+
+      results.push(result);
+
+      await wait(520);
+    }
+
+    return results;
+  }
+
+  async getPortalPageUrls(
+    dateRange: DateRange<string>,
+    itemIds: string[],
+    options?: {
+      settings?: ReportSettings;
+      search?: ReportSearch;
+      segment?: string;
+      lang?: 'en' | 'fr';
+    },
+  ) {
+    if (!this.client || this.clientTokenIsExpired()) {
+      await this.initClient();
+    }
+
+    console.log(
+      `Getting ${options?.lang} portal page urls for ${dateRange.start}/${dateRange.end}`,
+    );
+
+    const pageUrlsQueries = createBatchedPortalPageUrlsQueries(
+      dateRange,
+      itemIds,
+      options,
+    );
+
+    const date = new Date(dateRange.start + 'Z');
+
+    const results = [];
+
+    for (const pageUrlsQuery of pageUrlsQueries) {
+      const result = await this.executeQueryWithRetry(pageUrlsQuery, {
+        resultsParser: (columnIds, rows) => {
+          return sortArrayDesc(seperateArray(rows))
+            .map((row) => row.map((v) => ({ link: v.value, visits: v.data })))
+            .reduce(
+              (rowValues, value, index) => {
+                rowValues[columnIds[index]] = value;
+                return rowValues;
+              },
+              { date },
+            );
+        },
+      });
+
+      results.push(result);
+
+      await wait(520);
+    }
+
+    return results;
   }
 
   // make sure url_last_255 itemIds get captured ***** @@

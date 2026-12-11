@@ -16,6 +16,11 @@ const routes: Routes = [
     data: { animation: 'overview', title: 'Overview | Summary' },
   },
   {
+    path: 'portal-pages',
+    redirectTo: 'pages/portal',
+    pathMatch: 'prefix',
+  },
+  {
     path: 'pages',
     loadChildren: () =>
       import('@dua-upd/upd/views/pages').then((module) => module.PagesModule),
@@ -63,12 +68,15 @@ const routes: Routes = [
 
 @NgModule({
   imports: [
-    RouterModule.forRoot([
-      {
-        path: ':lang',
-        children: routes,
-      },
-    ]),
+    RouterModule.forRoot(
+      [
+        {
+          path: ':lang',
+          children: routes,
+        },
+      ],
+      { bindToComponentInputs: true },
+    ),
   ],
   exports: [RouterModule],
 })

@@ -1,5 +1,10 @@
 import { DbService } from '@dua-upd/db';
-import { dayjs, logJson, prettyJson, TimingUtility } from '@dua-upd/utils-common';
+import {
+  dayjs,
+  logJson,
+  prettyJson,
+  TimingUtility,
+} from '@dua-upd/utils-common';
 import { readFile, writeFile } from 'fs/promises';
 import { difference } from 'rambdax';
 import { LoggerService } from '@dua-upd/logger';
@@ -19,15 +24,15 @@ export const reformatI18n = async (db: DbService) => {
   const en = JSON.parse(
     await readFile(
       'libs/upd/i18n/src/lib/translations/calldrivers_en-CA.json',
-      'utf-8'
-    )
+      'utf-8',
+    ),
   );
 
   const fr = JSON.parse(
     await readFile(
       'libs/upd/i18n/src/lib/translations/calldrivers_fr-CA.json',
-      'utf-8'
-    )
+      'utf-8',
+    ),
   );
 
   const enKeys = Object.keys(en);
@@ -40,7 +45,7 @@ export const reformatI18n = async (db: DbService) => {
     throw Error(
       `en/fr files have mismatched keys:
       in en, not fr: ${prettyJson(inEnNotFr)}
-      in fr, not en: ${prettyJson(inFrNotEn)}`
+      in fr, not en: ${prettyJson(inFrNotEn)}`,
     );
   }
 
@@ -57,40 +62,40 @@ export const reformatI18n = async (db: DbService) => {
 
     translationMap.enquiry_line.set(
       enTranslations['inquiry line'],
-      frTranslations['inquiry line']
+      frTranslations['inquiry line'],
     );
 
     translationMap.topic.set(enTranslations['topic'], frTranslations['topic']);
 
     translationMap.subtopic.set(
       enTranslations['sub-topic'],
-      frTranslations['sub-topic']
+      frTranslations['sub-topic'],
     );
 
     translationMap.sub_subtopic.set(
       enTranslations['sub-subtopic'],
-      frTranslations['sub-subtopic']
+      frTranslations['sub-subtopic'],
     );
   }
 
   const enOut = Object.fromEntries(
     Object.values(translationMap)
       .map((v) => [...v.entries()].map(([k]) => [k, k]))
-      .flat()
+      .flat(),
   );
   const frOut = Object.fromEntries(
     Object.values(translationMap)
       .map((translation) => [...translation])
-      .flat()
+      .flat(),
   );
 
   await writeFile(
     'libs/upd/i18n/src/lib/translations/calldrivers_en-CA2.json',
-    prettyJson(enOut)
+    prettyJson(enOut),
   );
   await writeFile(
     'libs/upd/i18n/src/lib/translations/calldrivers_fr-CA2.json',
-    prettyJson(frOut)
+    prettyJson(frOut),
   );
 };
 
@@ -118,14 +123,13 @@ export const testBlobb = async (
   db: DbService,
   _,
   __,
-  blob: BlobStorageService
+  blob: BlobStorageService,
 ) => {
   // await blob.blobModels.db_updates.getContainer().listBlobs('db_updates');
   await blob.blobModels.db_updates.getContainer().mapBlobs((item) => {
     logJson(item);
   }, 'db_updates');
 };
-
 
 // export const exportTempTimeSeries = async (db: DbService) => {
 //   const uniqueDates = (await db.collections.pageMetrics.distinct<Date>('date'))
@@ -294,8 +298,9 @@ export const testBlobb = async (
 // };
 
 export async function testHttp() {
-  const test = await fetch('https://www.canada.ca/en/revenue-agency/services/tax/individuals/life-events/what-when-someone-died/final-return/complete-final-return-steps/common-types-income-a-final-return/federal-non-refundable-tax-credits/line-34900-donations-gifts.html')
-    .then((res) => res.text());
+  const test = await fetch(
+    'https://www.canada.ca/en/revenue-agency/services/tax/individuals/life-events/what-when-someone-died/final-return/complete-final-return-steps/common-types-income-a-final-return/federal-non-refundable-tax-credits/line-34900-donations-gifts.html',
+  ).then((res) => res.text());
 
-  logJson(test)
+  logJson(test);
 }
