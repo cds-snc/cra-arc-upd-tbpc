@@ -25,7 +25,7 @@ const defaultColumns: ColumnConfig<PagesHomeAggregatedData>[] = [
         { name: 'Redirected', value: 'Redirected' },
         { name: 'Live', value: 'Live' },
         { name: 'Archived', value: 'Archived' },
-        { name: 'Not archived', value: 'Not archived' },
+        // { name: 'Not archived', value: 'Not archived' },
       ],
       matchMode: 'arrayContains',
     },
