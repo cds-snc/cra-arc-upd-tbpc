@@ -52,17 +52,18 @@
       }
     </span>
     @if (altPageId() !== null) {
-      <span
-        id="language"
-        (click)="navigateToAltPage()"
-        tabindex="0"
-        *ngIf="showLangToggle"
-      >
-        <span class="material-icons align-top" aria-hidden="true"
-          >language</span
+      @if (showLangToggle) {
+        <span
+          id="language"
+          (click)="navigateToAltPage()"
+          tabindex="0"
         >
-        {{ 'View page' | translate: { lang: pageLangText() } }}
-      </span>
+          <span class="material-icons align-top" aria-hidden="true"
+            >language</span
+          >
+          {{ 'View page' | translate: { lang: pageLangText() } }}
+        </span>
+      }
     }
   </div>
   <div class="page_header mt-2 px-1">
@@ -121,11 +122,12 @@
       }
     }
   </div>
-  <upd-project-header
-    *ngIf="showProjectHeader"
-    [data]="projectHeader()"
-    [config]="projectsCol()"
-  ></upd-project-header>
+  @if (showProjectHeader) {
+    <upd-project-header
+      [data]="projectHeader()"
+      [config]="projectsCol()"
+    ></upd-project-header>
+  }
   <upd-nav-tabs [tabs]="navTabs || []"></upd-nav-tabs>
   @if (
     !((currentRoute$ | async) || '').endsWith('readability') &&

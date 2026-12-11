@@ -1,5 +1,10 @@
 import { inject, Injectable } from '@angular/core';
-import { createEffect, Actions, ofType } from '@ngrx/effects';
+import {
+  createEffect,
+  Actions,
+  ofType,
+  OnIdentifyEffects,
+} from '@ngrx/effects';
 import { concatLatestFrom } from '@ngrx/operators';
 import { Store } from '@ngrx/store';
 import { catchError, mergeMap, map, of, EMPTY, filter } from 'rxjs';
@@ -19,7 +24,7 @@ import { UrlHash } from '@dua-upd/types-common';
 import type { LocalizedAccessibilityTestResponse } from '@dua-upd/types-common';
 
 @Injectable()
-export class PagesDetailsEffects {
+export class PagesDetailsEffects implements OnIdentifyEffects {
   private readonly actions$ = inject(Actions);
   private api = inject(ApiService);
   private store = inject(Store);
@@ -29,7 +34,7 @@ export class PagesDetailsEffects {
 
   // Distinguishes instances shared across lazy modules (pages vs portal-pages) so
   // NgRx doesn't dedupe them by class prototype and silently drop one's effects.
-  ngrxOnIdentifyEffects() {
+  ngrxOnIdentifyEffects(): string {
     return this.apiConfig.routeRegex.source;
   }
 

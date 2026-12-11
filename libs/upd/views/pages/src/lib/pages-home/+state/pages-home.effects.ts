@@ -1,5 +1,10 @@
 import { inject, Injectable } from '@angular/core';
-import { createEffect, Actions, ofType } from '@ngrx/effects';
+import {
+  createEffect,
+  Actions,
+  ofType,
+  OnIdentifyEffects,
+} from '@ngrx/effects';
 import { concatLatestFrom } from '@ngrx/operators';
 import { catchError, EMPTY, mergeMap, map, of, filter } from 'rxjs';
 import { Store } from '@ngrx/store';
@@ -16,7 +21,7 @@ import {
 } from './pages-home.tokens';
 
 @Injectable()
-export class PagesHomeEffects {
+export class PagesHomeEffects implements OnIdentifyEffects {
   private readonly actions$ = inject(Actions);
   private store = inject(Store);
   private api = inject(ApiService);
@@ -25,7 +30,7 @@ export class PagesHomeEffects {
 
   // Distinguishes instances shared across lazy modules (pages vs portal-pages) so
   // NgRx doesn't dedupe them by class prototype and silently drop one's effects.
-  ngrxOnIdentifyEffects() {
+  ngrxOnIdentifyEffects(): string {
     return this.apiConfig.routeRegex.source;
   }
 
