@@ -1,4 +1,4 @@
-import { Injectable, Inject } from '@nestjs/common';
+import { Injectable, Inject, BadRequestException } from '@nestjs/common';
 import { InjectModel } from '@nestjs/mongoose';
 import { Model, Types } from 'mongoose';
 import { CACHE_MANAGER } from '@nestjs/cache-manager';
@@ -89,7 +89,11 @@ export class PortalPagesService {
     if (cachedData) {
       return cachedData;
     }
-    const page = await this.portalPagesModel.findById(id).lean().exec();
+    if (!Types.ObjectId.isValid(id)) {
+      throw new BadRequestException('Invalid page id');
+    }
+    const pageId = new Types.ObjectId(id);
+    const page = await this.portalPagesModel.findById(pageId).lean().exec();
 
     const altLang = page.lang === 'en' ? 'fr' : 'en';
     const alternateUrl = page.url?.replace(/\/(en|fr)(?=\/|$)/, `/${altLang}`);
