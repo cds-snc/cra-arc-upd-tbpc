@@ -26,11 +26,15 @@ export type DateRangeOption = {
         <strong>{{ displayFormatDateRange$ | async }}</strong>
       </span>
       <span
-        class="text-secondary ps-0 pe-0 text-nowrap dates-header-week"
+        class="text-secondary ps-0 pe-0 text-nowrap dates-header-week card-tooltip"
         data-i18n="compared_to"
         translate="compared_to"
-      >
-      </span>
+        placement="top"
+        [ngbTooltip]="'comparison_dates_description' | translate"
+        triggers="hover focus"
+        container="body"
+        tabindex="0"
+      ></span>
       <span class="text-secondary ps-2 pe-0 text-nowrap dates-header-week">
         <strong>{{ displayFormatComparisonDateRange$ | async }}</strong>
       </span>

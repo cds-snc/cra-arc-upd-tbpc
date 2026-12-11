@@ -43,6 +43,7 @@
   "dr-last7days": "Last 7 days",
   "dr-last30days": "Last 30 days",
   "compared_to": "compared to",
+  "comparison_dates_description": "Comparison dates may shift so both ranges start on the same day of the week.",
   "view-data-table": "View table data",
   "hide-data-table": "Hide data table",
   "view-description": "View description",
