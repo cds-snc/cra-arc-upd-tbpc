@@ -268,6 +268,10 @@ export class DataTableComponent<T extends object> {
     event.data?.sort((a, b) => {
       a = a[event.field as keyof typeof a];
       b = b[event.field as keyof typeof b];
+          
+      // to allow sorting by an array of values columns
+      if (Array.isArray(a)) a = a.map(String).join(', ');
+      if (Array.isArray(b)) b = b.map(String).join(', ');
 
       const order = event.order === 1 ? 1 : -1;
 
