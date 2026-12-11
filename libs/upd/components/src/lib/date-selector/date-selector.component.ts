@@ -26,18 +26,31 @@ export type DateRangeOption = {
         <strong>{{ displayFormatDateRange$ | async }}</strong>
       </span>
       <span
-        class="text-secondary ps-0 pe-0 text-nowrap dates-header-week"
+        class="text-secondary ps-0 pe-0 text-nowrap dates-header-week card-tooltip"
         data-i18n="compared_to"
         translate="compared_to"
-      >
-      </span>
+        placement="top"
+        [ngbTooltip]="'comparison_dates_description' | translate"
+        triggers="hover focus"
+        container="body"
+        tabindex="0"
+      ></span>
       <span class="text-secondary ps-2 pe-0 text-nowrap dates-header-week">
         <strong>{{ displayFormatComparisonDateRange$ | async }}</strong>
       </span>
-      <upd-modal
-        [modalTitle]="'comparison_dates_title'"
-        [modalContent]="'comparison_dates_description' | translate"
-      ></upd-modal>
+      <button
+        type="button"
+        class="btn material-icons comparison-info-button"
+        [ngbPopover]="'comparison_dates_description' | translate"
+        [popoverTitle]="'comparison_dates_title' | translate"
+        [attr.aria-label]="'comparison_dates_title' | translate"
+        placement="top"
+        triggers="click"
+        container="body"
+        [autoClose]="'outside'"
+      >
+        info_outline
+      </button>
     </div>
   `,
     styleUrls: ['./date-selector.component.css'],
