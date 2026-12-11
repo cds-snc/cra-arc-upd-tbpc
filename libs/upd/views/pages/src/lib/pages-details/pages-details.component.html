@@ -34,7 +34,7 @@
     <a [href]="'https://' + url()" target="_blank">{{ url() }}</a>
   </p>
   <div class="page_header back_link">
-    <span id="page_project">
+    <span id="page_project" class="pointer">
       <span
         id="copy_url"
         cdkCopyToClipboard="{{ url() }}"
@@ -57,6 +57,7 @@
           id="language"
           (click)="navigateToAltPage()"
           tabindex="0"
+          class="pointer"
         >
           <span class="material-icons align-top" aria-hidden="true"
             >language</span
