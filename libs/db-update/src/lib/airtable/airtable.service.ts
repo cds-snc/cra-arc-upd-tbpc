@@ -15,7 +15,9 @@ import {
   Page,
   PageMetrics,
   PagesList,
+  PortalPages,
   Project,
+  Sese,
   Task,
   UxTest,
   Reports,
@@ -66,6 +68,10 @@ export class AirtableService {
     private pageMetricsModel: Model<PageMetrics>,
     @InjectModel(Reports.name, 'defaultConnection')
     private reportsModel: Model<Reports>,
+    @InjectModel(PortalPages.name, 'defaultConnection')
+    private portalPagesModel: Model<PortalPages>,
+    @InjectModel(Sese.name, 'defaultConnection')
+    private seseModel: Model<Sese>,
     @Inject(BlobStorageService.name)
     private blobService: BlobStorageService,
   ) {}
@@ -407,6 +413,52 @@ export class AirtableService {
       pages: pagesWithRefs,
       projects: projectsWithRefs,
     };
+  }
+
+  async updatePortalPageSeseRefs(): Promise<void> {
+    const seseRecords = await this.seseModel
+      .find({}, { error_number: 1 })
+      .lean()
+      .exec();
+    if (!seseRecords.length) {
+      this.logger.warn(
+        'No SESE records found; skipping portal page references.',
+      );
+      return;
+    }
+
+    const seseByErrorNumber = new Map<string, Types.ObjectId[]>();
+    for (const record of seseRecords) {
+      if (!record.error_number) continue;
+      const ids = seseByErrorNumber.get(record.error_number) ?? [];
+      ids.push(record._id);
+      seseByErrorNumber.set(record.error_number, ids);
+    }
+
+    const portalPages = await this.portalPagesModel
+      .find({}, { screen_id: 1 })
+      .lean()
+      .exec();
+    const portalPageUpdateOps: AnyBulkWriteOperation<PortalPages>[] =
+      portalPages.map((page) => ({
+        updateOne: {
+          filter: { _id: page._id },
+          update: {
+            $set: {
+              sese: page.screen_id
+                ? (seseByErrorNumber.get(page.screen_id) ?? [])
+                : [],
+            },
+          },
+        },
+      }));
+
+    if (portalPageUpdateOps.length) {
+      this.logger.log('Writing Portal Page SESE references to db');
+      await this.portalPagesModel.bulkWrite(portalPageUpdateOps, {
+        ordered: false,
+      });
+    }
   }
 
   async updateUxData(forceVerifyMetricsRefs = false) {

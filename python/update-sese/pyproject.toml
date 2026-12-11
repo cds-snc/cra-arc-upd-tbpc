@@ -1,0 +1,23 @@
+[project]
+name = "update_sese"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "airtable-python-wrapper>=0.15.3",
+  "python-dotenv>=1.0.0",
+]
+
+[dependency-groups]
+dev = ["ipykernel>=7.4.0"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/update_sese"]
+
+[tool.uv]
+override-dependencies = ["certifi>=2026.10.19"]

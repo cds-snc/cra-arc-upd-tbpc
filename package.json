@@ -46,6 +46,8 @@
     "mongo-parquet:export-sample": "npm run mongo-parquet -- --export-from-mongo --sample",
     "update-pages:sync": "cd python/update-pages && uv sync",
     "update-pages": "cd python/update-pages/src && uv run update_pages",
+    "update-sese:sync": "cd python/update-sese && uv sync",
+    "update-sese": "cd python/update-sese/src && uv run update_sese",
     "bun-script": "bun ./scripts/bun-script.ts"
   },
   "private": true,

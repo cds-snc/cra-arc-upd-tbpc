@@ -37,11 +37,21 @@ import {
   ReportsSchema,
   CustomReportsMetrics,
   CustomReportsMetricsSchema,
+  Sese,
+  SeseSchema,
 } from './db.schemas';
 import {
   GCTasksMappings,
   GCTasksMappingsSchema,
 } from './schemas/gc-tasks-mappings.schema';
+import {
+  PortalPages,
+  PortalPagesSchema
+} from './schemas/portal-pages.schema';
+import {
+  PortalPageMetrics,
+  PortalPageMetricsSchema
+} from './schemas/portal-pages-metrics.schema';
 import { PagesView, PagesViewSchema } from './views/pages-view.schema';
 import { TasksView, TasksViewSchema } from './views/tasks-view.schema';
 
@@ -74,6 +84,12 @@ export const models = {
   customReportsMetrics: {
     model: CustomReportsMetrics,
     schema: CustomReportsMetricsSchema,
+  },
+  portalPages: { model: PortalPages, schema: PortalPagesSchema },
+  sese: { model: Sese, schema: SeseSchema },
+  portalPageMetrics: {
+    model: PortalPageMetrics,
+    schema: PortalPageMetricsSchema,
   },
 } as const;
 
