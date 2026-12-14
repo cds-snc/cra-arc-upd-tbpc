@@ -43,7 +43,7 @@
   "dr-last7days": "7 derniers jours",
   "dr-last30days": "30 derniers jours",
   "compared_to": "par rapport à",
-  "comparison_dates_description": "Les dates de comparaison peuvent être décaléés pour que deux périodes commencent le même jour de la semaine.",
+  "comparison_dates_description": "Les périodes de comparaison sont alignées pour commencer le même jour de la semaine, afin de permettre des comparaisons plus pertinentes.",
   "view-data-table": "Afficher le tableau de données",
   "hide-data-table": "Masquer le tableau de données",
   "view-description": "Afficher le descriptif",
