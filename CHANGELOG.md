@@ -1,5 +1,31 @@
 # Changelog
 
+## [4.4.7](https://github.com/cds-snc/cra-arc-upd-tbpc/compare/v4.4.6...v4.4.7) (2026-12-17)
+
+
+### Features
+
+* Portal pages ([#227](https://github.com/cds-snc/cra-arc-upd-tbpc/issues/227)) ([f6590fb](https://github.com/cds-snc/cra-arc-upd-tbpc/commit/f6590fb98b5f24913ad4537f862e10d00c5e1cb0))
+
+
+### Bug Fixes
+
+* About Us page and tooltip updates ([8e5e87d](https://github.com/cds-snc/cra-arc-upd-tbpc/commit/8e5e87dbf31b0079852b6364e6b9c338d885d483))
+* About Us page content display and translation updates ([7946562](https://github.com/cds-snc/cra-arc-upd-tbpc/commit/79465628b67da8c76e120bcfdca4641fd04044e3))
+* Minor UI fixes ([d8ba590](https://github.com/cds-snc/cra-arc-upd-tbpc/commit/d8ba590b659c1e432eda212c1517bcc43785f6fc))
+* Not Archived excluded from filter options ([9e15988](https://github.com/cds-snc/cra-arc-upd-tbpc/commit/9e15988053a02b6a1081ed64f4a32a098f3baeb7))
+* Portal page minor bug fix ([4cecd83](https://github.com/cds-snc/cra-arc-upd-tbpc/commit/4cecd8368eee9956f6ac5124347fc6d30115a0e4))
+* Portal page notification and percent change hide ([7d76e42](https://github.com/cds-snc/cra-arc-upd-tbpc/commit/7d76e42bd8ea8e7faaed8c7fd0bf9f361dd69d03))
+* Portal pages feature minor updates ([60a7f2c](https://github.com/cds-snc/cra-arc-upd-tbpc/commit/60a7f2c58e5569ec0cfc6351cae67865d52638be))
+* Portal pages tab fix ([e0ba763](https://github.com/cds-snc/cra-arc-upd-tbpc/commit/e0ba7634e6bf08820af6da70706d7066452967ac))
+* Portal pages translation update ([92e42f9](https://github.com/cds-snc/cra-arc-upd-tbpc/commit/92e42f9bf21fec10fa8cdf20d188b0ffc88a172c))
+* Sorting fixed for columns with array values ([a2ce14a](https://github.com/cds-snc/cra-arc-upd-tbpc/commit/a2ce14a463b6db20003052c65560a9dfd429b761))
+
+
+### Miscellaneous Chores
+
+* Use single source of truth for `TaskStatus` ([c1a8a71](https://github.com/cds-snc/cra-arc-upd-tbpc/commit/c1a8a71f0fa72ee8d83196d7610219f48d4dedac))
+
 ## [4.4.6](https://github.com/cds-snc/cra-arc-upd-tbpc/compare/v4.4.5...v4.4.6) (2026-12-02)
 
 

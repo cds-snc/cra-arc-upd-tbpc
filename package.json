@@ -1,6 +1,6 @@
 {
   "name": "dua-upd",
-  "version": "4.4.6",
+  "version": "4.4.7",
   "license": "MIT",
   "scripts": {
     "ng": "nx",
