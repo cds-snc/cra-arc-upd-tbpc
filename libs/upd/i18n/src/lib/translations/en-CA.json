@@ -1967,5 +1967,7 @@
 
   "zone-map-note-poor-improving": "Watch closely",
   "zone-map-note-poor-steady": "Fix it",
-  "zone-map-note-poor-declining": "Fix it now"
+  "zone-map-note-poor-declining": "Fix it now",
+
+  "portal-pages-notification": "Portal page traffic data is available from January 2025 onward. Percentage changes for Visits and Page Views are not displayed for the 'Last fiscal year' date preset because the comparison period includes April–December 2024, when data was unavailable. Accurate comparisons for 'Last fiscal year' will be available starting April 2027."
   }
