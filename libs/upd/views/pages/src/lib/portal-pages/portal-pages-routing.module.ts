@@ -64,7 +64,7 @@ const portalPagesHomeColumns: ColumnConfig[] = [
   },
 ];
 
-const portalPagesNavTabs = [{ href: 'summary', title: 'tab-summary' }];
+const portalPagesNavTabs = [{ href: 'webtraffic', title: 'tab-webtraffic' }];
 
 const routes: Routes = [
   {
