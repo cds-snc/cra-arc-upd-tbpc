@@ -2328,5 +2328,7 @@
 
   "zone-map-note-poor-improving": "Surveillez de près",
   "zone-map-note-poor-steady": "Corrigez la situation",
-  "zone-map-note-poor-declining": "Corrigez la situation maintenant"
+  "zone-map-note-poor-declining": "Corrigez la situation maintenant",
+
+  "portal-pages-notification": "Les données sur le trafic des pages du portail sont disponibles à partir de janvier 2025. Les variations en pourcentage des visites et des pages vues ne sont pas affichées pour la période prédéfinie « Dernier exercice », car la période de comparaison comprend les mois d’avril à décembre 2024, pour lesquels les données n’étaient pas disponibles. Des comparaisons exactes pour « Dernier exercice » seront disponibles à compter d’avril 2027."
 }

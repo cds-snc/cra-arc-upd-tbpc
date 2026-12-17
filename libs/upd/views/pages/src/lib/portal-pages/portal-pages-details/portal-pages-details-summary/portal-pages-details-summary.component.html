@@ -1,9 +1,17 @@
+@if (dateRangeType() !== 'fiscal_year') {
+  <upd-alert [type]="'info'" [dismissible]="false" [selfClosing]="false">
+    <span class="material-icons align-top pe-1" aria-hidden="true">info</span>
+    <span [translate]="'portal-pages-notification'"></span>
+  </upd-alert>
+}
+
 <div class="container-fluid my-4 gx-0">
   <div class="row g-3">
     <div class="col-xl-6 col-lg-6 col-md-6 col-sm-12">
       <upd-data-card
         [current]="visits()"
         [comparison]="visitsPercentChange$ | async"
+        [displayComparison]="dateRangeType() !== 'fiscal_year'"
         [title]="'visits'"
         [tooltip]="'tooltip-visits-page'"
       ></upd-data-card>
@@ -13,6 +21,7 @@
       <upd-data-card
         [current]="pageViews$ | async"
         [comparison]="pageViewsPercentChange$ | async"
+        [displayComparison]="dateRangeType() !== 'fiscal_year'"
         [title]="'page-views'"
         [tooltip]="'tooltip-page-views-page'"
       ></upd-data-card>

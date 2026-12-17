@@ -73,6 +73,8 @@ export class PortalPagesDetailsSummaryComponent implements OnInit {
     },
   );
 
+  dateRangeType = toSignal(this.pageDetailsService.dateRangeSelected$);
+
   /*
    * Device data
    */
@@ -111,22 +113,29 @@ export class PortalPagesDetailsSummaryComponent implements OnInit {
   visitorLocation$ = this.pageDetailsService.visitorLocation$;
 
   visitorLocationCols: Signal<ColumnConfig<VisitorLocationColTypes>[]> =
-    computed(() => [
+  computed(() => {
+    const columns: ColumnConfig<VisitorLocationColTypes>[] = [
       {
-        field: 'province',
-        header: this.i18n.service.translate('Location', this.currentLang()),
+      field: 'province',
+      header: this.i18n.service.translate('Location', this.currentLang()),
       },
       {
-        field: 'value',
-        header: this.dateRangeLabel(),
-        pipe: 'number',
+      field: 'value',
+      header: this.dateRangeLabel(),
+      pipe: 'number',
       },
-      {
+    ];
+
+    if (this.dateRangeType() !== 'fiscal_year') {
+      columns.push({
         field: 'change',
         header: this.i18n.service.translate('Change', this.currentLang()),
         pipe: 'percent',
-      },
-    ]);
+      });
+    }
+
+    return columns;
+  });
 
   barTableCols: Signal<ColumnConfig<BarTableColTypes>[]> = computed(() => [
     {
