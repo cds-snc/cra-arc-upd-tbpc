@@ -94,11 +94,11 @@ const routes: Routes = [
           showLangToggle: true,
         },
         children: [
-          { path: '', redirectTo: 'summary', pathMatch: 'full' },
+          { path: '', redirectTo: 'webtraffic', pathMatch: 'full' },
           {
-            path: 'summary',
+            path: 'webtraffic',
             component: PortalPagesDetailsSummaryComponent,
-            data: { title: 'Portal Pages | Summary' },
+            data: { title: 'Portal Pages | Web traffic' },
           },
         ],
       },
