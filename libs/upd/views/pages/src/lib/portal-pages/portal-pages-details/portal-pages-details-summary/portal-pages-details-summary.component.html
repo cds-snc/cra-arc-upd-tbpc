@@ -1,4 +1,4 @@
-@if (dateRangeType() !== 'fiscal_year') {
+@if (dateRangeType() === 'fiscal_year') {
   <upd-alert [type]="'info'" [dismissible]="false" [selfClosing]="false">
     <span class="material-icons align-top pe-1" aria-hidden="true">info</span>
     <span [translate]="'portal-pages-notification'"></span>
