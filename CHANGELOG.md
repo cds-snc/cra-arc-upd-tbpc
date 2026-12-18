@@ -1,5 +1,12 @@
 # Changelog
 
+## [4.4.8](https://github.com/cds-snc/cra-arc-upd-tbpc/compare/v4.4.7...v4.4.8) (2026-12-18)
+
+
+### Bug Fixes
+
+* About us page update - remove release version from Whats New section ([f99359c](https://github.com/cds-snc/cra-arc-upd-tbpc/commit/f99359c0ae9420a6c50ce23504cf37f639c5b07d))
+
 ## [4.4.7](https://github.com/cds-snc/cra-arc-upd-tbpc/compare/v4.4.6...v4.4.7) (2026-12-17)
 
 
